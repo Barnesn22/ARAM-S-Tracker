@@ -154,7 +154,7 @@ async function _querySummoners() {
 }
 
 // ---------------------------------------------------------------------------
-// Named stat queries (called directly by server/index.js routes via getStore)
+// Named stat queries (called directly by server/index.js routes via getStore) 
 // ---------------------------------------------------------------------------
 
 /** Champion stats for all patches (or a specific patch). */

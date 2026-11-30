@@ -15,7 +15,7 @@ class MatchRow(TypedDict):
     game_duration: Optional[int]
     game_mode: Optional[int]
     ingested_at: pd.Timestamp
-
+    
 
 class ParticipantRow(TypedDict):
     match_id: str
