@@ -19,7 +19,7 @@ class MatchRow(TypedDict):
 
 class ParticipantRow(TypedDict):
     match_id: str
-    puuid: str
+    summoner_id: int
     patch: str
     game_date: pd.Timestamp
     champ_id: int
@@ -44,6 +44,7 @@ class ParticipantRow(TypedDict):
 
 
 class SummonerRow(TypedDict):
+    summoner_id: int
     puuid: str
     summoner_name: Optional[str]
     tagline: Optional[str]
@@ -64,7 +65,7 @@ MATCHES_SCHEMA = pa.schema([
 
 PARTICIPANTS_SCHEMA = pa.schema([
     pa.field("match_id", pa.string(), nullable=False),
-    pa.field("puuid", pa.string(), nullable=False),
+    pa.field("summoner_id", pa.int64(), nullable=False),
     pa.field("patch", pa.string(), nullable=False),
     pa.field("game_date", pa.date32(), nullable=True),
     pa.field("champ_id", pa.int32(), nullable=False),
@@ -89,6 +90,7 @@ PARTICIPANTS_SCHEMA = pa.schema([
 ])
 
 SUMMONERS_SCHEMA = pa.schema([
+    pa.field("summoner_id", pa.int64(), nullable=False),
     pa.field("puuid", pa.string(), nullable=False),
     pa.field("summoner_name", pa.string(), nullable=True),
     pa.field("tagline", pa.string(), nullable=True),

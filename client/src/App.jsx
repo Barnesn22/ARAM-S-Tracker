@@ -2,7 +2,7 @@
 
 
 import { useEffect, useState, useMemo } from "react";
-import { BrowserRouter as Router, Route, Routes, Link } from "react-router-dom";
+import { HashRouter as Router, Route, Routes, Link } from "react-router-dom";
 
 import ChampionTracker from "./pages/ChampionTracker.jsx";
 import GamePhaseContainer from "./pages/GamePhaseContainer.jsx";
@@ -22,6 +22,7 @@ function App() {
   const [augments, setAugments] = useState([]);
   const [items, setItems] = useState([]);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(null);
 
   useEffect(() => {
     const fetchChampions = async () => {

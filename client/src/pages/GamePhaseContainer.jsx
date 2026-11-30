@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { isStatic } from '../utils/staticMode';
-import { fetchChampionStats } from '../parquetClient';
+import { getChampionStats } from '../api/db.js';
 import ChampionSelect from "../components/ChampionSelect";
 import InGame from "../components/InGame";
 import calculateMVPScores from "../utils/MVPScores";
@@ -24,7 +24,7 @@ export default function GamePhaseContainer({ completedChamps, champByKey, itemMa
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const data = await fetchChampionStats();
+        const data = await getChampionStats();
         setWinrates(data);
       } catch (error) {
         console.error('Error fetching champion stats:', error);

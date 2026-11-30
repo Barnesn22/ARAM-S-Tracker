@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import apiClient from "../api/client";
+import { getChampionStats } from "../api/db.js";
 
 export default function ChampionsPage({ champions }) {
   const navigate = useNavigate();
@@ -17,7 +17,7 @@ export default function ChampionsPage({ champions }) {
     setLoading(true);
 
     try {
-      const data = await apiClient.getChampionStats();
+      const data = await getChampionStats();
       console.log(data);
       
       if (!data || data.length === 0) {

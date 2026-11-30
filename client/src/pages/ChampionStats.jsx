@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import apiClient from "../api/client";
+import * as db from "../api/db.js";
 import ChampionStatsView from "../components/ChampionStatsView";
 
 export default function ChampionStats({ champions, champByKey, augmentMap, itemMap }) {
@@ -30,11 +30,11 @@ export default function ChampionStats({ champions, champByKey, augmentMap, itemM
 
       try {
         // Fetch champion winrates
-        const wrData = await apiClient.getChampionStatsById(championId);
+        const wrData = await db.getChampionStatsById(championId);
         setWinrates(wrData ? [wrData] : []);
 
         // Fetch item winrates for this champion
-        const itemData = await apiClient.getChampionItemStats(championId);
+        const itemData = await db.getChampionItemStats(championId);
         console.log(itemData)
         
         const enrichedItems = itemData.map(i => ({
@@ -67,7 +67,7 @@ export default function ChampionStats({ champions, champByKey, augmentMap, itemM
         setBootsWR(boots);
 
         // Fetch augment winrates for this champion
-        const augmentData = await apiClient.getChampionAugmentStats(championId);
+        const augmentData = await db.getChampionAugmentStats(championId);
         
         const enrichedAugments = augmentData.map(a => ({
           ...a,
@@ -85,18 +85,18 @@ export default function ChampionStats({ champions, champByKey, augmentMap, itemM
         setAugmentsByRarity(augmentsRarity);
 
         // Fetch champion counters
-        const countersData = await apiClient.getChampionCounters(championId);
+        const countersData = await db.getChampionCounters(championId);
         const enrichedCounters = countersData.map(counter => ({
           ...counter,
-          meta: champByKey[counter.opponent_champ_id]
+          meta: champByKey[counter.opponent_champ_id ?? counter.champ_id]
         }));
         setCounters(enrichedCounters);
 
         // Fetch champion synergies
-        const synergiesData = await apiClient.getChampionSynergies(championId);
+        const synergiesData = await db.getChampionSynergies(championId);
         const enrichedSynergies = synergiesData.map(synergy => ({
           ...synergy,
-          meta: champByKey[synergy.ally_champ_id]
+          meta: champByKey[synergy.ally_champ_id ?? synergy.champ_id]
         }));
         setSynergies(enrichedSynergies);
 

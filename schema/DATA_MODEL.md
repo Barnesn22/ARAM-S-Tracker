@@ -9,13 +9,13 @@ The machine-readable definition lives in `aram_schema.py`; this document describ
 | Table | Category | Primary key | Partitioned by | Written by |
 |---|---|---|---|---|
 | `matches` | Fact | `match_id` | `patch` | Ingest (append) |
-| `participants` | Fact | `match_id`, `puuid` | `patch` | Ingest (append) |
-| `summoners` | Dimension | `puuid` | None (single file) | Ingest (replace) |
+| `participants` | Fact | `match_id`, `summoner_id` | `patch` | Ingest (append) |
+| `summoners` | Dimension | `summoner_id` | None (single file) | Ingest (replace) |
 
 ```mermaid
 erDiagram
     matches ||--|{ participants : "match_id"
-    participants }o--o| summoners : "puuid (not enforced)"
+    summoners ||--|{ participants : "summoner_id"
 ```
 
 ## File layout
@@ -60,7 +60,7 @@ One row per player per match.
 | Column | Type | Nullable | Description |
 |---|---|---|---|
 | `match_id` | string | No | Foreign key to `matches.match_id` |
-| `puuid` | string | No | Player key (hashed in the public build) |
+| `summoner_id` | int64 | No | Foreign key to `summoners.summoner_id` (deterministic 52-bit MD5 hash of PUUID) |
 | `patch` | string | No | Denormalized from `matches`; partition key |
 | `game_date` | date | Yes | Denormalized from `matches` |
 | `champ_id` | int32 | No | Champion id |
@@ -99,6 +99,7 @@ WHERE patch = '26.22';
 
 | Column | Type | Nullable | Description |
 |---|---|---|---|
+| `summoner_id` | int64 | No | Deterministic 52-bit MD5 hash of `puuid` |
 | `puuid` | string | No | Player key (hashed in the public build) |
 | `summoner_name` | string | Yes | Null in the public build |
 | `tagline` | string | Yes | Null in the public build |

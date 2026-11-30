@@ -29,6 +29,15 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // Zoom controls
   zoomIn: () => ipcRenderer.send("zoom-in"),
   zoomOut: () => ipcRenderer.send("zoom-out"),
-  zoomReset: () => ipcRenderer.send("zoom-reset")
+  zoomReset: () => ipcRenderer.send("zoom-reset"),
+  // DuckDB stat queries (Electron only – in browser mode db.js calls the server)
+  db: {
+    getChampionStats:        (opts)          => ipcRenderer.invoke('db:champion-stats', opts),
+    getChampionStatsById:    (champId, opts) => ipcRenderer.invoke('db:champion-stats-by-id', champId, opts),
+    getChampionItemStats:    (champId, opts) => ipcRenderer.invoke('db:champion-item-stats', champId, opts),
+    getChampionAugmentStats: (champId, opts) => ipcRenderer.invoke('db:champion-augment-stats', champId, opts),
+    getChampionSynergies:    (champId, opts) => ipcRenderer.invoke('db:champion-synergies', champId, opts),
+    getChampionCounters:     (champId, opts) => ipcRenderer.invoke('db:champion-counters', champId, opts),
+  },
 });
 

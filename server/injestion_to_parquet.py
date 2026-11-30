@@ -26,6 +26,14 @@ except ImportError:
     from .aram_schema import MATCHES_SCHEMA, PARTICIPANTS_SCHEMA, SUMMONERS_SCHEMA
 
 
+TARGET_PATCH = os.environ.get("TARGET_PATCH", "16.23")
+
+
+def hash_puuid(puuid: str) -> int:
+    """Deterministic 52-bit integer hash from Riot PUUID."""
+    return int(hashlib.md5(puuid.encode("utf-8")).hexdigest()[:13], 16)
+
+
 # ------------------------------------------------------------------
 # Helpers: field extraction & DataFrame construction
 # ------------------------------------------------------------------
@@ -62,6 +70,11 @@ def build_rows(match_json: Dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, 
     match_id = str(match_json["gameId"])
     region = match_json.get("region") or match_json.get("platformId")
     patch = _extract_patch(match_json)
+
+    # Filter by target patch if configured
+    if TARGET_PATCH and patch != TARGET_PATCH:
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+
     game_creation = _parse_game_creation(match_json).floor("ms")
     game_date = game_creation.normalize().date()
     game_duration = match_json.get("gameDuration")
@@ -92,6 +105,7 @@ def build_rows(match_json: Dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, 
         pid = p["participantId"]
         player = identity_map[pid]
         puuid = player["puuid"]
+        summoner_id = hash_puuid(puuid)
         stats = p["stats"]
 
         items = [int(stats.get(f"item{i}", 0) or 0) for i in range(7)]
@@ -104,7 +118,7 @@ def build_rows(match_json: Dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, 
         participant_rows.append(
             {
                 "match_id": match_id,
-                "puuid": puuid,
+                "summoner_id": summoner_id,
                 "patch": patch,
                 "game_date": game_date,
                 "champ_id": p["championId"],
@@ -131,6 +145,7 @@ def build_rows(match_json: Dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, 
 
         summoner_rows.append(
             {
+                "summoner_id": summoner_id,
                 "puuid": puuid,
                 "summoner_name": player.get("gameName"),
                 "tagline": player.get("tagLine"),
@@ -230,7 +245,7 @@ def _update_manifest(base_dir: Path) -> None:
             "participants": {
                 "category": "fact",
                 "partition_by": "patch",
-                "primary_key": ["match_id", "puuid"],
+                "primary_key": ["match_id", "summoner_id"],
                 "files": _collect_partitioned(data_dir / "participants"),
             },
             "summoners": {
@@ -302,7 +317,7 @@ def write_parquet(
         )
     if not participants_df.empty:
         participants_df = participants_df[~participants_df["match_id"].isin(existing_ids)].drop_duplicates(
-            subset=["match_id", "puuid"], keep="first"
+            subset=["match_id", "summoner_id"], keep="first"
         )
 
     if matches_df.empty:
@@ -327,7 +342,7 @@ def write_parquet(
             patch_dir,
             grp,
             PARTICIPANTS_SCHEMA,
-            pk_cols=["match_id", "puuid"],
+            pk_cols=["match_id", "summoner_id"],
             sort_cols=["champ_id", "game_date", "match_id"],
         )
 
@@ -367,6 +382,8 @@ def ingest_matches(match_jsons: Iterable[Dict[str, Any]], repo_root: str = "..")
 
     for mj in match_jsons:
         m_df, p_df, s_df = build_rows(mj)
+        if m_df.empty:
+            continue
         m_frames.append(m_df)
         p_frames.append(p_df)
         s_frames.append(s_df)
@@ -386,13 +403,76 @@ def ingest_match(match_json: Dict[str, Any], repo_root: str = "..") -> int:
 
 
 def compact_patches(base_dir: Path) -> None:
-    """Compact each patch partition in matches and participants into one sorted Parquet file."""
+    """Compact each patch partition in matches and participants into one sorted Parquet file.
+
+    Uses DuckDB when available (faster, lower memory, direct row group control)
+    and falls back to pandas + pyarrow when duckdb is not installed.
+    """
     data_dir = base_dir / "data"
+
+    try:
+        import duckdb  # noqa: F401
+        _compact_with_duckdb(data_dir)
+    except ImportError:
+        _compact_with_pandas(data_dir)
+
+    _update_manifest(base_dir)
+
+
+def _compact_with_duckdb(data_dir: Path) -> None:
+    """DuckDB-powered compaction – reads and writes Parquet directly without pandas."""
+    import duckdb
+
+    con = duckdb.connect()
+
+    specs = [
+        ("matches", ["game_creation", "match_id"]),
+        ("participants", ["champ_id", "game_date", "match_id"]),
+    ]
+
+    for table_name, sort_cols in specs:
+        table_dir = data_dir / table_name
+        if not table_dir.exists():
+            continue
+
+        for patch_dir in sorted(table_dir.glob("patch=*")):
+            if not patch_dir.is_dir():
+                continue
+            part_files = sorted(patch_dir.glob("*.parquet"))
+            if len(part_files) <= 1:
+                continue
+
+            glob_pattern = str(patch_dir / "*.parquet").replace("\\", "/")
+            tmp_path = str(patch_dir / "_compact_tmp.parquet").replace("\\", "/")
+            order_by = ", ".join(sort_cols)
+
+            con.sql(f"""
+                COPY (
+                    SELECT * FROM read_parquet('{glob_pattern}', hive_partitioning = false)
+                    ORDER BY {order_by}
+                )
+                TO '{tmp_path}' (
+                    FORMAT parquet,
+                    COMPRESSION zstd,
+                    ROW_GROUP_SIZE 100000
+                )
+            """)
+
+            for fp in part_files:
+                if fp.name != "_compact_tmp.parquet":
+                    fp.unlink()
+            (patch_dir / "_compact_tmp.parquet").replace(patch_dir / "data.parquet")
+
+    con.close()
+
+
+def _compact_with_pandas(data_dir: Path) -> None:
+    """Fallback pandas + pyarrow compaction."""
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
 
     specs = [
         ("matches", MATCHES_SCHEMA, ["match_id"], ["game_creation", "match_id"]),
-        ("participants", PARTICIPANTS_SCHEMA, ["match_id", "puuid"], ["champ_id", "game_date", "match_id"]),
+        ("participants", PARTICIPANTS_SCHEMA, ["match_id", "summoner_id"], ["champ_id", "game_date", "match_id"]),
     ]
 
     for table_name, schema, pk_cols, sort_cols in specs:

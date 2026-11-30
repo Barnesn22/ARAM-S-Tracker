@@ -2,7 +2,23 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 const { fetchSummonerInfo, fetchMatchHistory, fetchMatchDetails } = require('./lcuService');
-const { getStore, ingestMatchJsons } = require('./parquet_reader');
+const {
+  getStore,
+  ingestMatchJsons,
+  queryChampionStats,
+  queryChampionStatsById,
+  queryChampionItemStats,
+  queryChampionAugmentStats,
+  queryChampionSynergies,
+  queryChampionCounters,
+  queryExplorerData,
+  queryExplorerItems,
+  queryExplorerAugments,
+  queryExplorerGamesCount,
+  queryDistinctChampions,
+  queryDistinctItems,
+  queryDistinctAugments,
+} = require('./duckdb_reader');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -219,6 +235,11 @@ app.post('/api/summoners/ingest', async (req, res) => {
       }
       try {
         const matchJson = await fetchMatchDetails(game.gameId);
+        const gameVersion = String(matchJson.gameVersion || matchJson.patch || '');
+        if (!gameVersion.startsWith('16.23.') && gameVersion !== '16.23') {
+          skippedCount += 1;
+          continue;
+        }
         newMatches.push(matchJson);
       } catch (err) {
         console.error(`Error fetching match details for ${game.gameId}:`, err);
@@ -244,8 +265,8 @@ app.post('/api/summoners/ingest', async (req, res) => {
 // ==================================================================
 app.get('/api/stats/champions', async (req, res) => {
   try {
-    const store = await getStore();
-    res.json(store.champStats);
+    const data = await queryChampionStats({ patch: req.query.patch });
+    res.json(data);
   } catch (err) {
     console.error('Champion stats query error:', err);
     res.status(500).json({ error: 'Champion stats query failed', details: err.message });
@@ -263,8 +284,7 @@ app.post('/api/stats/champions/refresh', async (req, res) => {
 
 app.get('/api/stats/champions/:champ_id', async (req, res) => {
   try {
-    const store = await getStore();
-    const entry = store.champStatsById.get(Number(req.params.champ_id)) || null;
+    const entry = await queryChampionStatsById(req.params.champ_id, { patch: req.query.patch });
     res.json(entry);
   } catch (err) {
     console.error('Champion stats query error:', err);
@@ -274,14 +294,11 @@ app.get('/api/stats/champions/:champ_id', async (req, res) => {
 
 app.get('/api/stats/champions/:champ_id/items', async (req, res) => {
   try {
-    const store = await getStore();
-    const rows = store.participantsByChampId.get(Number(req.params.champ_id)) || [];
-    const stats = aggregateByKey(rows, (r) => r.items).map((e) => ({
-      item_id: e.key,
-      games_played: e.games,
-      winrate: e.winrate,
-    }));
-    res.json(stats);
+    const rows = await queryChampionItemStats(req.params.champ_id, {
+      patch: req.query.patch,
+      minGames: Number(req.query.minGames || 20),
+    });
+    res.json(rows.map(e => ({ item_id: e.item_id, games_played: e.games, winrate: e.winrate })));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -289,14 +306,11 @@ app.get('/api/stats/champions/:champ_id/items', async (req, res) => {
 
 app.get('/api/stats/champions/:champ_id/augments', async (req, res) => {
   try {
-    const store = await getStore();
-    const rows = store.participantsByChampId.get(Number(req.params.champ_id)) || [];
-    const stats = aggregateByKey(rows, (r) => r.augments).map((e) => ({
-      augment_id: e.key,
-      games_played: e.games,
-      winrate: e.winrate,
-    }));
-    res.json(stats);
+    const rows = await queryChampionAugmentStats(req.params.champ_id, {
+      patch: req.query.patch,
+      minGames: Number(req.query.minGames || 10),
+    });
+    res.json(rows.map(e => ({ augment_id: e.augment_id, games_played: e.games, winrate: e.winrate })));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -340,18 +354,12 @@ function computeMatchupStats(store, champId, sameTeam) {
 
 app.get('/api/stats/champions/:champ_id/counters', async (req, res) => {
   try {
-    const store = await getStore();
-    const champId = Number(req.params.champ_id);
-    const results = computeMatchupStats(store, champId, false)
-      .sort((a, b) => a.target_champ_winrate - b.target_champ_winrate || b.games_together - a.games_together)
-      .slice(0, 20)
-      .map((e) => ({
-        opponent_champ_id: e.champ_id,
-        games_together: e.games_together,
-        target_champ_winrate: e.target_champ_winrate,
-        playrate: e.playrate,
-      }));
-    res.json(results);
+    const rows = await queryChampionCounters(req.params.champ_id, { patch: req.query.patch });
+    res.json(rows.map(e => ({
+      opponent_champ_id: e.champ_id,
+      games_together: e.games,
+      target_champ_winrate: e.winrate,
+    })));
   } catch (err) {
     console.error('Counters query error:', err);
     res.status(500).json({ error: err.message });
@@ -360,18 +368,12 @@ app.get('/api/stats/champions/:champ_id/counters', async (req, res) => {
 
 app.get('/api/stats/champions/:champ_id/synergies', async (req, res) => {
   try {
-    const store = await getStore();
-    const champId = Number(req.params.champ_id);
-    const results = computeMatchupStats(store, champId, true)
-      .sort((a, b) => b.target_champ_winrate - a.target_champ_winrate || b.games_together - a.games_together)
-      .slice(0, 20)
-      .map((e) => ({
-        ally_champ_id: e.champ_id,
-        games_together: e.games_together,
-        target_champ_winrate: e.target_champ_winrate,
-        playrate: e.playrate,
-      }));
-    res.json(results);
+    const rows = await queryChampionSynergies(req.params.champ_id, { patch: req.query.patch });
+    res.json(rows.map(e => ({
+      ally_champ_id: e.champ_id,
+      games_together: e.games,
+      target_champ_winrate: e.winrate,
+    })));
   } catch (err) {
     console.error('Synergies query error:', err);
     res.status(500).json({ error: err.message });
@@ -383,8 +385,7 @@ app.get('/api/stats/champions/:champ_id/synergies', async (req, res) => {
 // ==================================================================
 app.get('/api/champions', async (req, res) => {
   try {
-    const store = await getStore();
-    res.json(store.champStats.map((c) => ({ champ_id: c.champ_id })));
+    res.json(await queryDistinctChampions());
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -392,11 +393,8 @@ app.get('/api/champions', async (req, res) => {
 
 app.get('/api/champion-mapping', async (req, res) => {
   try {
-    const store = await getStore();
-    const sorted = store.champStats
-      .map((c) => ({ champ_id: c.champ_id }))
-      .sort((a, b) => a.champ_id - b.champ_id);
-    res.json(sorted);
+    const rows = await queryDistinctChampions();
+    res.json(rows.sort((a, b) => a.champ_id - b.champ_id));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -404,14 +402,7 @@ app.get('/api/champion-mapping', async (req, res) => {
 
 app.get('/api/items', async (req, res) => {
   try {
-    const store = await getStore();
-    const itemSet = new Set();
-    for (const rows of store.participantsByChampId.values()) {
-      for (const p of rows) {
-        for (const id of p.items) itemSet.add(id);
-      }
-    }
-    res.json(Array.from(itemSet).sort((a, b) => a - b).map((item_id) => ({ item_id })));
+    res.json(await queryDistinctItems());
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -419,14 +410,7 @@ app.get('/api/items', async (req, res) => {
 
 app.get('/api/augments', async (req, res) => {
   try {
-    const store = await getStore();
-    const augSet = new Set();
-    for (const rows of store.participantsByChampId.values()) {
-      for (const p of rows) {
-        for (const id of p.augments) augSet.add(id);
-      }
-    }
-    res.json(Array.from(augSet).sort((a, b) => a - b).map((augment_id) => ({ augment_id })));
+    res.json(await queryDistinctAugments());
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -458,16 +442,13 @@ function filterParticipants(store, { champId = null, champFilters = [], itemFilt
 
 app.get('/api/explorer/items/:champId', async (req, res) => {
   try {
-    const store = await getStore();
     const { champId } = req.params;
-    const minGames = Number(req.query.minGames || 0);
-    const filtered = filterParticipants(store, {
-      champId,
-      champFilters: toArray(req.query.champions),
-      itemFilters: toArray(req.query.items),
-      augmentFilters: toArray(req.query.augments),
-    });
-    res.json(aggregateByKey(filtered, (p) => p.items, minGames));
+    const filters = {
+      items: toArray(req.query.items),
+      augments: toArray(req.query.augments),
+    };
+    const rows = await queryExplorerItems(champId, filters);
+    res.json(rows);
   } catch (err) {
     console.error('Explorer items query error:', err);
     res.status(500).json({ error: err.message });
@@ -476,14 +457,12 @@ app.get('/api/explorer/items/:champId', async (req, res) => {
 
 app.get('/api/explorer/games/count', async (req, res) => {
   try {
-    const store = await getStore();
-    const filtered = filterParticipants(store, {
-      champFilters: toArray(req.query.champions),
-      itemFilters: toArray(req.query.items),
-      augmentFilters: toArray(req.query.augments),
-    });
-    const matchIds = new Set(filtered.map((p) => p.match_id));
-    res.json({ total_games: matchIds.size });
+    const filters = {
+      champions: toArray(req.query.champions),
+      items: toArray(req.query.items),
+      augments: toArray(req.query.augments),
+    };
+    res.json(await queryExplorerGamesCount(filters));
   } catch (err) {
     console.error('Games count query error:', err);
     res.status(500).json({ error: err.message });
@@ -492,15 +471,13 @@ app.get('/api/explorer/games/count', async (req, res) => {
 
 app.get('/api/explorer/augments/:champId', async (req, res) => {
   try {
-    const store = await getStore();
     const { champId } = req.params;
-    const minGames = Number(req.query.minGames || 0);
-    const filtered = filterParticipants(store, {
-      champId,
-      itemFilters: toArray(req.query.items),
-      augmentFilters: toArray(req.query.augments),
-    });
-    res.json(aggregateByKey(filtered, (p) => p.augments, minGames));
+    const filters = {
+      items: toArray(req.query.items),
+      augments: toArray(req.query.augments),
+    };
+    const rows = await queryExplorerAugments(champId, filters);
+    res.json(rows);
   } catch (err) {
     console.error('Explorer augments query error:', err);
     res.status(500).json({ error: err.message });
@@ -509,50 +486,12 @@ app.get('/api/explorer/augments/:champId', async (req, res) => {
 
 app.get('/api/explorer', async (req, res) => {
   try {
-    const store = await getStore();
-    const minGames = Number(req.query.minGames || 0);
-    const champFilters = toArray(req.query.champions).map(Number);
-    const filtered = filterParticipants(store, {
-      champFilters,
-      itemFilters: toArray(req.query.items),
-      augmentFilters: toArray(req.query.augments),
-    });
-
-    const filteredTeams = new Set(filtered.map((p) => `${p.match_id}:${p.team_id}`));
-    const excludeChamps = new Set(champFilters);
-    const champMap = new Map();
-
-    for (const key of filteredTeams) {
-      const [matchId, teamIdStr] = key.split(':');
-      const teamId = Number(teamIdStr);
-      const matchParticipants = store.participantsByMatchId.get(matchId) || [];
-      for (const p of matchParticipants) {
-        if (p.team_id !== teamId) continue;
-        if (excludeChamps.size > 0 && excludeChamps.has(p.champ_id)) continue;
-
-        let entry = champMap.get(p.champ_id);
-        if (!entry) {
-          entry = { key: p.champ_id, matches: new Set(), wins: 0, games: 0 };
-          champMap.set(p.champ_id, entry);
-        }
-        if (!entry.matches.has(matchId)) {
-          entry.matches.add(matchId);
-          entry.games += 1;
-          if (p.win) entry.wins += 1;
-        }
-      }
-    }
-
-    const results = Array.from(champMap.values())
-      .filter((e) => e.games >= minGames)
-      .map((e) => ({
-        key: e.key,
-        games: e.games,
-        winrate: e.games > 0 ? e.wins / e.games : 0,
-      }))
-      .sort((a, b) => b.games - a.games);
-
-    res.json(results);
+    const filters = {
+      champions: toArray(req.query.champions),
+      items: toArray(req.query.items),
+      augments: toArray(req.query.augments),
+    };
+    res.json(await queryExplorerData(filters));
   } catch (err) {
     console.error('Explorer query error:', err);
     res.status(500).json({ error: err.message });

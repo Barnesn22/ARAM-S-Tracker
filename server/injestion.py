@@ -34,6 +34,8 @@ from injestion_to_parquet import (
     get_existing_match_ids as _parquet_existing_ids,
     ingest_match as parquet_ingest_match,
     ingest_matches,
+    _extract_patch,
+    TARGET_PATCH,
 )
 
 # ---------------------------
@@ -202,6 +204,11 @@ def main():
 
                 if match_json.get("queueId") != 2400:
                     print("Not Mayhem, skipping")
+                    continue
+
+                patch = _extract_patch(match_json)
+                if TARGET_PATCH and patch != TARGET_PATCH:
+                    print(f"Match {match_id} patch is {patch} != {TARGET_PATCH}, skipping")
                     continue
 
                 t0 = time.perf_counter()

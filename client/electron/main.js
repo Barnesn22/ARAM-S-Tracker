@@ -6,6 +6,7 @@ import * as lcuService from "./lcuService.js";
 import pkg from 'electron-updater'
 import log from 'electron-log'
 import dotenv from 'dotenv'
+import * as db from './duckdb.js';
 const { autoUpdater } = pkg;
 
 // Compute __dirname manually
@@ -63,7 +64,15 @@ function createWindow() {
     const indexPath = path.join(app.getAppPath(), "dist-vite", "index.html");
     win.loadFile(indexPath);
   } else {
-    win.loadURL("http://localhost:5173");
+    // When running via `npm start` (electron . without packaging),
+    // load from the local dist-vite build. Fall back to Vite dev server
+    // if the build doesn't exist (i.e. developer is running `npm run dev`).
+    const distIndex = path.join(__dirname, "..", "dist-vite", "index.html");
+    if (fs.existsSync(distIndex)) {
+      win.loadFile(distIndex);
+    } else {
+      win.loadURL("http://localhost:5173");
+    }
   }
 }
 
@@ -199,6 +208,14 @@ ipcMain.handle("fetch-match-history", async (event, puuid, numMatches) => {
 app.whenReady().then(() => {
   autoUpdater.checkForUpdates();
 });
+
+// ---- DuckDB stat IPC handlers ----
+ipcMain.handle('db:champion-stats',         (_e, opts) => db.getChampionStats(opts));
+ipcMain.handle('db:champion-stats-by-id',   (_e, champId, opts) => db.getChampionStatsById(champId, opts));
+ipcMain.handle('db:champion-item-stats',    (_e, champId, opts) => db.getChampionItemStats(champId, opts));
+ipcMain.handle('db:champion-augment-stats', (_e, champId, opts) => db.getChampionAugmentStats(champId, opts));
+ipcMain.handle('db:champion-synergies',     (_e, champId, opts) => db.getChampionSynergies(champId, opts));
+ipcMain.handle('db:champion-counters',      (_e, champId, opts) => db.getChampionCounters(champId, opts));
 
 // Manual Update Handlers
 ipcMain.handle("check-for-updates", async () => {
