@@ -39,6 +39,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
     getChampionSynergies:    (champId, opts) => ipcRenderer.invoke('db:champion-synergies', champId, opts),
     getChampionCounters:     (champId, opts) => ipcRenderer.invoke('db:champion-counters', champId, opts),
     getSummonerRows: (puuid) => ipcRenderer.invoke('db:summoner-rows', puuid),
+    getChampions:            ()               => ipcRenderer.invoke('db:champions'),
+    getItems:                ()               => ipcRenderer.invoke('db:items'),
+    getAugments:             ()               => ipcRenderer.invoke('db:augments'),
+    getExplorerData:         (filters)        => ipcRenderer.invoke('db:explorer-data', filters),
+    getExplorerItems:        (champId, filters) => ipcRenderer.invoke('db:explorer-items', champId, filters),
+    getExplorerAugments:     (champId, filters) => ipcRenderer.invoke('db:explorer-augments', champId, filters),
+    getExplorerGamesCount:   (filters)        => ipcRenderer.invoke('db:explorer-games-count', filters),
   },
 });
 

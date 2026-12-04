@@ -272,6 +272,260 @@ export async function getChampionSynergies(champId, { patch } = {}) {
   return arrowToObjects(result);
 }
 
+export async function getChampions() {
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return [];
+
+  const result = await conn.query(`
+    SELECT DISTINCT champ_id
+    FROM participants
+    ORDER BY champ_id
+  `);
+  return arrowToObjects(result);
+}
+
+export async function getItems() {
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return [];
+
+  const result = await conn.query(`
+    SELECT DISTINCT item_id
+    FROM (
+      SELECT unnest(items) AS item_id
+      FROM participants
+    )
+    WHERE item_id > 0
+    ORDER BY item_id
+  `);
+  return arrowToObjects(result);
+}
+
+export async function getAugments() {
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return [];
+
+  const result = await conn.query(`
+    SELECT DISTINCT augment_id
+    FROM (
+      SELECT unnest(augments) AS augment_id
+      FROM participants
+    )
+    WHERE augment_id > 0
+    ORDER BY augment_id
+  `);
+  return arrowToObjects(result);
+}
+
+function buildExplorerWhere(filters = {}) {
+  const champs = (filters.champions || []).map(Number).filter(n => !isNaN(n));
+  const items = (filters.items || []).map(Number).filter(n => !isNaN(n));
+  const augments = (filters.augments || []).map(Number).filter(n => !isNaN(n));
+  const excludeChamps = (filters.excludeChampions || []).map(Number).filter(n => !isNaN(n));
+  const excludeItems = (filters.excludeItems || []).map(Number).filter(n => !isNaN(n));
+  const excludeAugments = (filters.excludeAugments || []).map(Number).filter(n => !isNaN(n));
+  return { champs, items, augments, excludeChamps, excludeItems, excludeAugments };
+}
+
+function buildItemAugmentConditions(alias, items, augments, excludeItems = [], excludeAugments = []) {
+  const conds = [];
+  for (const id of items) conds.push(`list_contains(${alias}.items, ${id})`);
+  for (const id of augments) conds.push(`list_contains(${alias}.augments, ${id})`);
+  for (const id of excludeItems) conds.push(`NOT list_contains(${alias}.items, ${id})`);
+  for (const id of excludeAugments) conds.push(`NOT list_contains(${alias}.augments, ${id})`);
+  return conds;
+}
+
+export async function getExplorerData(filters = {}) {
+  const { champs, items, augments, excludeChamps, excludeItems, excludeAugments } = buildExplorerWhere(filters);
+  if (
+    champs.length === 0 && items.length === 0 && augments.length === 0 &&
+    excludeChamps.length === 0 && excludeItems.length === 0 && excludeAugments.length === 0
+  ) return [];
+
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return [];
+
+  if (champs.length === 0) {
+    const conds = buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments);
+    if (excludeChamps.length > 0) conds.push(`p.champ_id NOT IN (${excludeChamps.join(', ')})`);
+    const result = await conn.query(`
+      WITH baseline AS (
+        SELECT champ_id, avg(win::INT) AS base_winrate
+        FROM participants
+        GROUP BY champ_id
+      )
+      SELECT p.champ_id AS key, count(*) AS games, avg(p.win::INT) AS winrate,
+             avg(p.win::INT) - b.base_winrate AS delta
+      FROM participants p
+      JOIN baseline b ON b.champ_id = p.champ_id
+      WHERE ${conds.join(' AND ')}
+      GROUP BY p.champ_id, b.base_winrate
+      ORDER BY games DESC
+    `);
+    return arrowToObjects(result);
+  }
+
+  const teamCtes = champs.map((c, idx) => {
+    const extra = idx === 0 ? buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments) : [];
+    const where = [`p.champ_id = ${c}`, ...extra].join(' AND ');
+    return `c${idx} AS (SELECT DISTINCT match_id, team_id FROM participants p WHERE ${where})`;
+  });
+  const joins = champs.slice(1).map((_, idx) =>
+    `JOIN c${idx + 1} ON c0.match_id = c${idx + 1}.match_id AND c0.team_id = c${idx + 1}.team_id`
+  ).join('\n      ');
+  const excludedIds = [...champs, ...excludeChamps];
+
+  const result = await conn.query(`
+    WITH ${teamCtes.join(',\n    ')},
+    matching_teams AS (
+      SELECT c0.match_id, c0.team_id
+      FROM c0
+      ${joins}
+    ),
+    baseline AS (
+      SELECT champ_id, avg(win::INT) AS base_winrate
+      FROM participants
+      GROUP BY champ_id
+    )
+    SELECT p.champ_id AS key, count(*) AS games, avg(p.win::INT) AS winrate,
+           avg(p.win::INT) - b.base_winrate AS delta
+    FROM participants p
+    JOIN matching_teams mt ON mt.match_id = p.match_id AND mt.team_id = p.team_id
+    JOIN baseline b ON b.champ_id = p.champ_id
+    WHERE p.champ_id NOT IN (${excludedIds.join(', ')})
+    GROUP BY p.champ_id, b.base_winrate
+    ORDER BY games DESC
+  `);
+  return arrowToObjects(result);
+}
+
+export async function getExplorerItems(champId, filters = {}) {
+  const { items, augments, excludeChamps, excludeItems, excludeAugments } = buildExplorerWhere(filters);
+  const conds = [...buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments)];
+  if (champId !== null && champId !== undefined && champId !== '' && !isNaN(Number(champId))) {
+    conds.unshift(`p.champ_id = ${Number(champId)}`);
+  } else if (excludeChamps.length > 0) {
+    conds.push(`p.champ_id NOT IN (${excludeChamps.join(', ')})`);
+  }
+  if (conds.length === 0) return [];
+
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return [];
+
+  const result = await conn.query(`
+    WITH baseline AS (
+      SELECT item_id, avg(win::INT) AS base_winrate
+      FROM (
+        SELECT unnest(items) AS item_id, win
+        FROM participants
+      )
+      WHERE item_id > 0
+      GROUP BY item_id
+    ),
+    filtered AS (
+      SELECT item_id, count(*) AS games, avg(win::INT) AS winrate
+      FROM (
+        SELECT unnest(p.items) AS item_id, p.win
+        FROM participants p
+        WHERE ${conds.join(' AND ')}
+      )
+      WHERE item_id > 0
+      GROUP BY item_id
+    )
+    SELECT f.item_id AS key, f.games, f.winrate, f.winrate - b.base_winrate AS delta
+    FROM filtered f
+    JOIN baseline b ON b.item_id = f.item_id
+    ORDER BY f.games DESC
+  `);
+  return arrowToObjects(result);
+}
+
+export async function getExplorerAugments(champId, filters = {}) {
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return [];
+
+  const { items, augments, excludeChamps, excludeItems, excludeAugments } = buildExplorerWhere(filters);
+  const conds = [`p.champ_id = ${Number(champId)}`, ...buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments)];
+  if (excludeChamps.length > 0) conds.push(`p.champ_id NOT IN (${excludeChamps.join(', ')})`);
+  const result = await conn.query(`
+    WITH baseline AS (
+      SELECT augment_id, avg(win::INT) AS base_winrate
+      FROM (
+        SELECT unnest(augments) AS augment_id, win
+        FROM participants
+      )
+      WHERE augment_id > 0
+      GROUP BY augment_id
+    ),
+    filtered AS (
+      SELECT augment_id, count(*) AS games, avg(win::INT) AS winrate
+      FROM (
+        SELECT unnest(p.augments) AS augment_id, p.win
+        FROM participants p
+        WHERE ${conds.join(' AND ')}
+      )
+      WHERE augment_id > 0
+      GROUP BY augment_id
+    )
+    SELECT f.augment_id AS key, f.games, f.winrate, f.winrate - b.base_winrate AS delta
+    FROM filtered f
+    JOIN baseline b ON b.augment_id = f.augment_id
+    ORDER BY f.games DESC
+  `);
+  return arrowToObjects(result);
+}
+
+export async function getExplorerGamesCount(filters = {}) {
+  const { champs, items, augments, excludeChamps, excludeItems, excludeAugments } = buildExplorerWhere(filters);
+  if (
+    champs.length === 0 && items.length === 0 && augments.length === 0 &&
+    excludeChamps.length === 0 && excludeItems.length === 0 && excludeAugments.length === 0
+  ) {
+    return { total_games: 0 };
+  }
+
+  const { conn } = await getDuckDB();
+  const vFiles = await ensureParticipantsRegistered();
+  if (vFiles.length === 0) return { total_games: 0 };
+
+  if (champs.length === 0) {
+    const conds = buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments);
+    if (excludeChamps.length > 0) conds.push(`p.champ_id NOT IN (${excludeChamps.join(', ')})`);
+    const result = await conn.query(`
+      SELECT count(DISTINCT match_id) AS total_games
+      FROM participants p
+      WHERE ${conds.join(' AND ')}
+    `);
+    const rows = arrowToObjects(result);
+    return { total_games: rows[0]?.total_games ?? 0 };
+  }
+
+  const teamCtes = champs.map((c, idx) => {
+    const extra = idx === 0 ? buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments) : [];
+    const where = [`p.champ_id = ${c}`, ...extra].join(' AND ');
+    return `c${idx} AS (SELECT DISTINCT match_id, team_id FROM participants p WHERE ${where})`;
+  });
+  const joins = champs.slice(1).map((_, idx) =>
+    `JOIN c${idx + 1} ON c0.match_id = c${idx + 1}.match_id AND c0.team_id = c${idx + 1}.team_id`
+  ).join('\n      ');
+  const excludedIds = [...champs, ...excludeChamps];
+
+  const result = await conn.query(`
+    WITH ${teamCtes.join(',\n    ')}
+    SELECT count(*) AS total_games
+    FROM c0
+    ${joins}
+  `);
+  const rows = arrowToObjects(result);
+  return { total_games: rows[0]?.total_games ?? 0 };
+}
+
 export async function getChampionCounters(champId, { patch } = {}) {
   const { conn } = await getDuckDB();
   const vFiles = await ensureParticipantsRegistered(patch);
@@ -288,3 +542,4 @@ export async function getChampionCounters(champId, { patch } = {}) {
   `);
   return arrowToObjects(result);
 }
+

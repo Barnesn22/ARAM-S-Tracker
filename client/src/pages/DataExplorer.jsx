@@ -1,5 +1,13 @@
 import { useState, useEffect } from "react";
-import apiClient from "../api/client.js";
+import {
+  getChampions,
+  getItems,
+  getAugments,
+  getExplorerData,
+  getExplorerItems,
+  getExplorerAugments,
+  getExplorerGamesCount
+} from "../api/db.js";
 
 export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
   const [filters, setFilters] = useState([]);
@@ -12,8 +20,9 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
   const [champions, setChampions] = useState([]);
   const [items, setItems] = useState([]);
   const [augments, setAugments] = useState([]);
-  const [autocompleteStates, setAutocompleteStates] = useState({});
-  const [inputValues, setInputValues] = useState({});
+  const [newFilterQuery, setNewFilterQuery] = useState('');
+  const [newFilterOpen, setNewFilterOpen] = useState(false);
+  const [newFilterExclude, setNewFilterExclude] = useState(false);
   const [activeTab, setActiveTab] = useState('champions');
   const [sortConfig, setSortConfig] = useState({ key: 'games', direction: 'desc' });
 
@@ -22,19 +31,19 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
     const loadFilterOptions = async () => {
       try {
         const [champsData, itemsData, augmentsData] = await Promise.all([
-          apiClient.getChampions(),
-          apiClient.getItems(),
-          apiClient.getAugments()
+          getChampions(),
+          getItems(),
+          getAugments()
         ]);
-        
+
         const enrichedItems = itemsData.map(i => ({
           ...i,
-          meta: itemMap && itemMap[i.key] || itemMap[i.item_id]
+          meta: (itemMap && itemMap[i.key]) || itemMap?.[i.item_id]
         }));
 
         const enrichedAugments = augmentsData.map(a => ({
           ...a,
-          meta: augmentMap && augmentMap[a.key] || augmentMap[a.augment_id]
+          meta: (augmentMap && augmentMap[a.key]) || augmentMap?.[a.augment_id]
         }));
 
         setChampions(champsData);
@@ -50,19 +59,16 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
 
   // Convert champion name to ID
   const getChampionIdByName = (nameOrId) => {
-    // If it's already a number, return it
     if (!isNaN(nameOrId)) {
       return nameOrId;
     }
-    
-    // Search for champion by name (case insensitive)
+
     for (const [champId, champData] of Object.entries(champByKey)) {
       if (champData.name && champData.name.toLowerCase() === nameOrId.toLowerCase()) {
         return champId;
       }
     }
-    
-    // Return as-is if not found (might be an ID as string)
+
     return nameOrId;
   };
 
@@ -70,23 +76,36 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
-      
+
       const filterParams = {
         champions: filters
-          .filter(f => f.type === 'champion' && f.value && f.value.trim() !== '')
+          .filter(f => f.type === 'champion' && !f.exclude && f.value && f.value.trim() !== '')
           .map(f => getChampionIdByName(f.value)),
         items: filters
-          .filter(f => f.type === 'item' && f.value && f.value.trim() !== '')
+          .filter(f => f.type === 'item' && !f.exclude && f.value && f.value.trim() !== '')
           .map(f => f.value),
         augments: filters
-          .filter(f => f.type === 'augment' && f.value && f.value.trim() !== '')
+          .filter(f => f.type === 'augment' && !f.exclude && f.value && f.value.trim() !== '')
+          .map(f => f.value),
+        excludeChampions: filters
+          .filter(f => f.type === 'champion' && f.exclude && f.value && f.value.trim() !== '')
+          .map(f => getChampionIdByName(f.value)),
+        excludeItems: filters
+          .filter(f => f.type === 'item' && f.exclude && f.value && f.value.trim() !== '')
+          .map(f => f.value),
+        excludeAugments: filters
+          .filter(f => f.type === 'augment' && f.exclude && f.value && f.value.trim() !== '')
           .map(f => f.value)
       };
 
-      // Don't make API calls if no meaningful filters are applied
-      if (filterParams.champions.length === 0 && 
-          filterParams.items.length === 0 && 
-          filterParams.augments.length === 0) {
+      if (
+        filterParams.champions.length === 0 &&
+        filterParams.items.length === 0 &&
+        filterParams.augments.length === 0 &&
+        filterParams.excludeChampions.length === 0 &&
+        filterParams.excludeItems.length === 0 &&
+        filterParams.excludeAugments.length === 0
+      ) {
         setResults([]);
         setItemStats([]);
         setAugmentStats([]);
@@ -97,38 +116,38 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
 
       try {
         const [championData, itemData, augmentData, gamesCount] = await Promise.all([
-          apiClient.getExplorerData(filterParams),
-          // Only fetch item/augment stats if we have a single champion filter
-          filterParams.champions.length === 1 ? apiClient.getExplorerItems(filterParams.champions[0], filterParams) : Promise.resolve([]),
-          filterParams.champions.length === 1 ? apiClient.getExplorerAugments(filterParams.champions[0], filterParams) : Promise.resolve([]),
-          apiClient.getExplorerGamesCount(filterParams)
+          getExplorerData(filterParams),
+          filterParams.champions.length === 1 || filterParams.augments.length > 0
+            ? getExplorerItems(filterParams.champions.length === 1 ? filterParams.champions[0] : null, filterParams)
+            : Promise.resolve([]),
+          filterParams.champions.length === 1
+            ? getExplorerAugments(filterParams.champions[0], filterParams)
+            : Promise.resolve([]),
+          getExplorerGamesCount(filterParams)
         ]);
-
-        console.log('itemData', itemData)
 
         const enrichedItems = itemData.map(i => ({
           ...i,
-          meta: itemMap && itemMap[i.key] || itemMap[i.item_id]
+          meta: (itemMap && itemMap[i.key]) || itemMap?.[i.item_id]
         }));
 
         const enrichedAugments = augmentData.map(a => ({
           ...a,
-          meta: augmentMap && augmentMap[a.key] || augmentMap[a.augment_id]
+          meta: (augmentMap && augmentMap[a.key]) || augmentMap?.[a.augment_id]
         }));
-        
-        // Apply client-side minimum games filtering
-        const filterByMinGames = (data) => {
-          return data.filter(item => item.games >= minGames);
+
+        const isFullItem = (meta) => {
+          if (!meta) return false;
+          if (Array.isArray(meta.into) && meta.into.length > 0) return false;
+          if (meta.gold?.total != null && meta.gold.total < 1500) return false;
+          return true;
         };
-        const filteredChampionData = filterByMinGames(championData);
-        const filteredItemData = filterByMinGames(enrichedItems);
-        const filteredAugmentData = filterByMinGames(enrichedAugments);
-        
-        console.log('enrichedAugments', enrichedAugments)
-        console.log('enrichedItems', enrichedItems)
-        setResults(filteredChampionData);
-        setItemStats(filteredItemData);
-        setAugmentStats(filteredAugmentData);
+
+        const filterByMinGames = (data) => data.filter(item => item.games >= minGames);
+
+        setResults(filterByMinGames(championData));
+        setItemStats(filterByMinGames(enrichedItems).filter(i => isFullItem(i.meta)));
+        setAugmentStats(filterByMinGames(enrichedAugments));
         setTotalGames(gamesCount.total_games || 0);
       } catch (error) {
         console.error('Error fetching explorer data:', error);
@@ -143,72 +162,43 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
     fetchData();
   }, [filters, minGames, champByKey]);
 
-  const addFilter = (type) => {
-    const filterId = Date.now();
-    const initialValue = '';
-    
-    const newFilter = {
-      id: filterId,
-      type,
-      value: initialValue
-    };
-    
-    setFilters([...filters, newFilter]);
-    setInputValues(prev => ({ ...prev, [filterId]: initialValue }));
+  const addFilterFromSuggestion = (type, value, label, image = null) => {
+    const filterId = Date.now() + Math.random();
+    setFilters(prev => [...prev, { id: filterId, type, value, label, image, exclude: newFilterExclude }]);
+    setNewFilterQuery('');
+    setNewFilterOpen(false);
+  };
+
+  const toggleFilterExclude = (id) => {
+    setFilters(prev => prev.map(f => (f.id === id ? { ...f, exclude: !f.exclude } : f)));
   };
 
   const removeFilter = (id) => {
     setFilters(filters.filter(f => f.id !== id));
-    setInputValues(prev => {
-      const newValues = { ...prev };
-      delete newValues[id];
-      return newValues;
-    });
   };
 
-  const updateFilter = (id, value) => {
-    setFilters(filters.map(f => 
-      f.id === id ? { ...f, value } : f
-    ));
+  const clearAllFilters = () => {
+    setFilters([]);
+    setNewFilterQuery('');
+    setNewFilterOpen(false);
   };
 
-  const getOptionsForType = (type) => {
-    switch (type) {
-      case 'champion':
-        return champions.map(c => ({ id: c.champ_id, name: champByKey[c.champ_id]?.name || `Champion ${c.champ_id}` }));
-      case 'item':
-        return items.map(i => ({ id: i.item_id, name: `Item ${i.item_id}` }));
-      case 'augment':
-        return augments.map(a => ({ id: a.augment_id, name: `Augment ${a.augment_id}` }));
-      default:
-        return [];
-    }
-  };
+  const getChampionNameById = (champId) => champByKey[champId]?.name || `Champion ${champId}`;
+  const getChampionImageById = (champId) => champByKey[champId]?.image || null;
 
-  const getChampionNameById = (champId) => {
-    return champByKey[champId]?.name || `Champion ${champId}`;
-  };
-
-  const getChampionImageById = (champId) => {
-    return champByKey[champId]?.image || null;
-  };
-
-  // Autocomplete functionality
   const getFilteredChampions = (query) => {
     if (!query || typeof query !== 'string') return [];
     const lowerQuery = query.toLowerCase();
     return Object.entries(champByKey)
-      .filter(([id, champ]) => 
-        champ.name && champ.name.toLowerCase().includes(lowerQuery)
-      )
-      .slice(0, 8); // Limit to 8 results
+      .filter(([, champ]) => champ.name && champ.name.toLowerCase().includes(lowerQuery))
+      .slice(0, 8);
   };
 
   const getFilteredItems = (query) => {
     if (!query || typeof query !== 'string') return [];
     const lowerQuery = query.toLowerCase();
     return items
-      .filter(item => 
+      .filter(item =>
         item.item_id.toString().includes(lowerQuery) ||
         (item.meta?.name && item.meta.name.toLowerCase().includes(lowerQuery))
       )
@@ -219,7 +209,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
     if (!query || typeof query !== 'string') return [];
     const lowerQuery = query.toLowerCase();
     return augments
-      .filter(augment => 
+      .filter(augment =>
         augment.augment_id.toString().includes(lowerQuery) ||
         (augment.meta?.nameTRA && augment.meta.nameTRA.toLowerCase().includes(lowerQuery)) ||
         (augment.meta?.name && augment.meta.name.toLowerCase().includes(lowerQuery))
@@ -227,22 +217,32 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
       .slice(0, 8);
   };
 
-  const handleAutocompleteSelect = (filterId, value) => {
-    updateFilter(filterId, value);
-    setInputValues(prev => ({ ...prev, [filterId]: value }));
-    setAutocompleteStates(prev => ({ ...prev, [filterId]: false }));
-  };
+  const handleNewFilterKeyDown = (e) => {
+    if (e.key !== 'Enter' || newFilterQuery.trim() === '') return;
+    e.preventDefault();
 
-  const handleInputChange = (filterId, value) => {
-    setInputValues(prev => ({ ...prev, [filterId]: value }));
-    setAutocompleteStates(prev => ({ ...prev, [filterId]: true }));
-  };
+    const matchedChamps = getFilteredChampions(newFilterQuery);
+    if (matchedChamps.length > 0) {
+      const [, champ] = matchedChamps[0];
+      addFilterFromSuggestion('champion', champ.name, champ.name, champ.image);
+      return;
+    }
 
-  const handleInputBlur = (filterId) => {
-    // Delay hiding autocomplete to allow click on suggestion
-    setTimeout(() => {
-      setAutocompleteStates(prev => ({ ...prev, [filterId]: false }));
-    }, 200);
+    const matchedItems = getFilteredItems(newFilterQuery);
+    if (matchedItems.length > 0) {
+      const item = matchedItems[0];
+      const label = item.meta?.name || `Item ${item.item_id}`;
+      addFilterFromSuggestion('item', item.item_id.toString(), label, item.meta?.image);
+      return;
+    }
+
+    const matchedAugments = getFilteredAugments(newFilterQuery);
+    if (matchedAugments.length > 0) {
+      const augment = matchedAugments[0];
+      const label = augment.meta?.nameTRA || augment.meta?.name || `Augment ${augment.augment_id}`;
+      const img = augment.meta?.img || augment.meta?.image;
+      addFilterFromSuggestion('augment', augment.augment_id.toString(), label, img);
+    }
   };
 
   const handleSort = (key) => {
@@ -256,499 +256,379 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
   const sortData = (data) => {
     const sortedData = [...data];
     if (sortConfig.key === 'games') {
-      sortedData.sort((a, b) => {
-        return sortConfig.direction === 'desc' 
-          ? b.games - a.games 
-          : a.games - b.games;
-      });
+      sortedData.sort((a, b) => (sortConfig.direction === 'desc' ? b.games - a.games : a.games - b.games));
     } else if (sortConfig.key === 'winrate') {
-      sortedData.sort((a, b) => {
-        return sortConfig.direction === 'desc' 
-          ? b.winrate - a.winrate 
-          : a.winrate - b.winrate;
-      });
+      sortedData.sort((a, b) => (sortConfig.direction === 'desc' ? b.winrate - a.winrate : a.winrate - b.winrate));
+    } else if (sortConfig.key === 'delta') {
+      sortedData.sort((a, b) => (sortConfig.direction === 'desc' ? (b.delta ?? 0) - (a.delta ?? 0) : (a.delta ?? 0) - (b.delta ?? 0)));
     }
     return sortedData;
   };
 
+  const singleChampSelected = filters.filter(f => f.type === 'champion' && f.value).length === 1;
+  const hasAugmentFilter = filters.some(f => f.type === 'augment' && f.value && f.value.trim() !== '');
+  const canViewItems = singleChampSelected || hasAugmentFilter;
+  const hasAnyFilter = filters.some(f => f.value && f.value.trim() !== '');
+
+  const activeRows =
+    activeTab === 'champions' ? sortData(results) :
+    activeTab === 'items' ? sortData(itemStats) :
+    sortData(augmentStats);
+
+  const winrateColor = (wr) =>
+    wr >= 0.55 ? 'text-emerald-400' :
+    wr >= 0.50 ? 'text-[#e2b714]' :
+    'text-rose-400';
+
+  const deltaColor = (d) =>
+    d > 0.0005 ? 'text-emerald-400' :
+    d < -0.0005 ? 'text-rose-400' :
+    'text-zinc-400';
+
+  const formatDelta = (d) => {
+    if (d == null || isNaN(d)) return '—';
+    const pct = (d * 100).toFixed(1);
+    return d > 0.0005 ? `+${pct}%` : `${pct}%`;
+  };
+
   return (
-    <div className="ml-16 flex flex-col p-4 md:p-6 text-[#f0f0f0] bg-gradient-to-br from-[#0f0f23] to-[#1a1a2e] min-h-screen">
-      <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-          Data Explorer
-        </h1>
-        <p className="text-gray-400 text-lg mb-4">
-          Analyze champion, item, and augment statistics with custom filters
-        </p>
-        {totalGames > 0 && (
-          <div className="bg-gradient-to-r from-blue-600/20 to-purple-600/20 border border-blue-500/30 rounded-lg px-4 py-2 backdrop-blur-sm">
-            <p className="text-blue-300 font-semibold">
-              {totalGames.toLocaleString()} games found with current filters
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Filter Controls */}
-      <div className="mb-8">
-        <div className="mb-6">
-          <h2 className="text-2xl font-semibold mb-2 text-white">Filters</h2>
-          <p className="text-gray-400 text-sm">Add filters to narrow down your data analysis</p>
-        </div>
-        
-        {/* Add Filter Buttons */}
-        <div className="mb-6 flex flex-wrap gap-3">
-          <button 
-            onClick={() => addFilter('champion')}
-            className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white border border-blue-500/30 rounded-lg cursor-pointer hover:from-blue-700 hover:to-blue-800 transition-all duration-200 select-none shadow-lg hover:shadow-blue-500/25 transform hover:scale-105"
+    <div
+      className="ml-16 min-h-screen bg-[#0d0f13] text-[#e6e8ec] flex flex-col"
+      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+    >
+      {/* Top editorial header */}
+      <header className="border-b border-white/8 px-6 py-5 md:px-10 md:py-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between bg-[#101319]">
+        <div>
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#e2b714] font-semibold mb-1">
+            Matchup &amp; Build Query
+          </p>
+          <h1
+            className="text-2xl md:text-3xl font-bold tracking-tight text-white"
+            style={{ fontFamily: "'Space Grotesk', system-ui, sans-serif" }}
           >
-            <span className="flex items-center gap-2">
-              <span className="text-lg">+</span>
-              <span>Add Champion Filter</span>
-            </span>
-          </button>
-          <button 
-            onClick={() => addFilter('item')}
-            className="px-4 py-2.5 bg-gradient-to-r from-green-600 to-green-700 text-white border border-green-500/30 rounded-lg cursor-pointer hover:from-green-700 hover:to-green-800 transition-all duration-200 select-none shadow-lg hover:shadow-green-500/25 transform hover:scale-105"
-          >
-            <span className="flex items-center gap-2">
-              <span className="text-lg">+</span>
-              <span>Add Item Filter</span>
-            </span>
-          </button>
-          <button 
-            onClick={() => addFilter('augment')}
-            className="px-4 py-2.5 bg-gradient-to-r from-yellow-500 to-orange-600 text-white border border-yellow-500/30 rounded-lg cursor-pointer hover:from-yellow-600 hover:to-orange-700 transition-all duration-200 select-none shadow-lg hover:shadow-yellow-500/25 transform hover:scale-105"
-          >
-            <span className="flex items-center gap-2">
-              <span className="text-lg">+</span>
-              <span>Add Augment Filter</span>
-            </span>
-          </button>
+            Data Explorer
+          </h1>
         </div>
 
-        {/* Active Filters */}
-        <div className="mb-6">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-white mb-1">Active Filters</h3>
-            <p className="text-gray-400 text-sm">Current filters applied to your data analysis</p>
+        <div className="flex items-center gap-6 text-sm">
+          <div className="flex flex-col sm:items-end">
+            <span className="text-[11px] uppercase tracking-wider text-zinc-500">Sample Size</span>
+            <span className="font-mono text-lg font-semibold text-white tabular-nums">
+              {hasAnyFilter ? `${totalGames.toLocaleString()} games` : '—'}
+            </span>
           </div>
-          {filters.length === 0 ? (
-            <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-6 text-center">
-              <p className="text-gray-400">No filters applied. Add filters above to narrow down results.</p>
+        </div>
+      </header>
+
+      {/* Asymmetric two-column workbench */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr]">
+        {/* Left Rail: Query Builder */}
+        <aside className="border-b lg:border-b-0 lg:border-r border-white/8 bg-[#12151c] p-6 flex flex-col gap-7">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2
+                className="text-sm font-semibold uppercase tracking-wider text-zinc-300"
+                style={{ fontFamily: "'Space Grotesk', system-ui, sans-serif" }}
+              >
+                Query Filters
+              </h2>
+              {filters.length > 0 && (
+                <button
+                  onClick={clearAllFilters}
+                  className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  Clear all
+                </button>
+              )}
             </div>
-          ) : (
-            <div className="space-y-3">
+
+            {/* Active Filters + Always-empty unified input */}
+            <div className="flex flex-col gap-2">
               {filters.map(filter => (
-                <div key={filter.id} className="flex items-center p-3 bg-gradient-to-r from-gray-800/80 to-gray-800/60 border border-gray-700/50 rounded-lg backdrop-blur-sm">
-                  <div className="mr-3 min-w-24">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-300 border border-blue-500/30">
-                      {filter.type}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    {filter.type === 'champion' || filter.type === 'item' || filter.type === 'augment' ? (
-                      <div className="relative">
-                        <input
-                          type="text"
-                          value={inputValues[filter.id] || ''}
-                          onChange={(e) => handleInputChange(filter.id, e.target.value)}
-                          onBlur={() => handleInputBlur(filter.id)}
-                          onFocus={() => setAutocompleteStates(prev => ({ ...prev, [filter.id]: true }))}
-                          placeholder={`Enter ${filter.type} name or ID`}
-                          className="w-full p-2.5 bg-gray-700/80 text-white border border-gray-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200"
-                        />
-                        {autocompleteStates[filter.id] && (
-                          <div className="absolute top-full left-0 right-0 bg-gray-800/95 border border-gray-600/50 rounded-lg mt-2 max-h-48 overflow-y-auto z-10 backdrop-blur-sm shadow-xl">
-                            {filter.type === 'champion' && getFilteredChampions(inputValues[filter.id] || '').map(([id, champ]) => (
-                              <div
-                                key={id}
-                                onClick={() => handleAutocompleteSelect(filter.id, champ.name)}
-                                className="flex items-center p-3 hover:bg-gray-700/50 cursor-pointer transition-colors duration-150 border-b border-gray-700/30 last:border-b-0"
-                              >
-                                {champ.image && (
-                                  <img 
-                                    src={champ.image} 
-                                    alt={champ.name}
-                                    className="w-6 h-6 mr-3 rounded"
-                                  />
-                                )}
-                                <span className="text-white font-medium">{champ.name}</span>
-                              </div>
-                            ))}
-                            {filter.type === 'item' && getFilteredItems(inputValues[filter.id] || '').map(item => (
-                              <div
-                                key={item.item_id}
-                                onClick={() => handleAutocompleteSelect(filter.id, item.item_id.toString())}
-                                className="flex items-center p-3 hover:bg-gray-700/50 cursor-pointer transition-colors duration-150 border-b border-gray-700/30 last:border-b-0"
-                              >
-                                {item.meta?.image && (
-                                  <img 
-                                    src={item.meta.image} 
-                                    alt={item.meta.name}
-                                    className="w-6 h-6 mr-3 rounded"
-                                  />
-                                )}
-                                <span className="text-white font-medium">{item.meta?.name || `Item ${item.item_id}`}</span>
-                              </div>
-                            ))}
-                            {filter.type === 'augment' && getFilteredAugments(inputValues[filter.id] || '').map(augment => (
-                              <div
-                                key={augment.augment_id}
-                                onClick={() => handleAutocompleteSelect(filter.id, augment.augment_id.toString())}
-                                className="flex items-center p-3 hover:bg-gray-700/50 cursor-pointer transition-colors duration-150 border-b border-gray-700/30 last:border-b-0"
-                              >
-                                {augment.meta?.img && (
-                                  <img 
-                                    src={augment.meta.img}
-                                    alt={augment.meta.nameTRA || augment.meta.name}
-                                    className="w-6 h-6 mr-3 rounded"
-                                  />
-                                )}
-                                <span className="text-white font-medium">{augment.meta?.nameTRA || augment.meta?.name || `Augment ${augment.augment_id}`}</span>
-                              </div>
-                            ))}
-                            {(filter.type === 'champion' && getFilteredChampions(inputValues[filter.id] || '').length === 0) ||
-                             (filter.type === 'item' && getFilteredItems(inputValues[filter.id] || '').length === 0) ||
-                             (filter.type === 'augment' && getFilteredAugments(inputValues[filter.id] || '').length === 0) ? (
-                              <div className="p-3 text-gray-400 text-center">No results found</div>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <select
-                        value={filter.value}
-                        onChange={(e) => updateFilter(filter.id, e.target.value)}
-                        className="w-full p-2.5 bg-gray-700/80 text-white border border-gray-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200"
-                      >
-                        {getOptionsForType(filter.type).map(option => (
-                          <option key={option.id} value={option.id}>
-                            {option.name}
-                          </option>
-                        ))}
-                      </select>
+                <div key={filter.id} className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0 bg-[#181c24] border border-white/10 rounded px-3 py-2 flex items-center gap-2.5">
+                    {filter.image && (
+                      <img src={filter.image} alt={filter.label} className="w-5 h-5 rounded-sm shrink-0" />
                     )}
+                    <div className="min-w-0">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#e2b714] leading-none mb-0.5">
+                        {filter.type}
+                      </span>
+                      <span className="block text-sm text-zinc-100 truncate">
+                        {filter.label || filter.value}
+                      </span>
+                    </div>
                   </div>
                   <button
-                    onClick={() => removeFilter(filter.id)}
-                    className="ml-3 px-3 py-2 bg-gradient-to-r from-red-600 to-red-700 text-white border border-red-500/30 rounded-lg cursor-pointer hover:from-red-700 hover:to-red-800 transition-all duration-200 select-none shadow-lg hover:shadow-red-500/25 transform hover:scale-105"
+                    onClick={() => toggleFilterExclude(filter.id)}
+                    className={`px-2.5 py-2 text-xs font-medium rounded border transition-colors cursor-pointer shrink-0 ${
+                      filter.exclude
+                        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                        : 'bg-[#1a1e28] text-zinc-400 border-white/10 hover:text-zinc-200'
+                    }`}
                   >
-                    <span className="flex items-center gap-1">
-                      <span className="text-sm">×</span>
-                      <span className="text-sm">Remove</span>
-                    </span>
+                    {filter.exclude ? 'Excluded' : 'Exclude'}
+                  </button>
+                  <button
+                    onClick={() => removeFilter(filter.id)}
+                    className="px-2.5 py-2 text-sm leading-none text-zinc-500 hover:text-rose-400 bg-[#1a1e28] border border-white/10 rounded transition-colors cursor-pointer shrink-0"
+                    aria-label={`Remove ${filter.type} filter`}
+                  >
+                    ×
                   </button>
                 </div>
               ))}
+
+              {/* Always-empty unified search line */}
+              <div className="relative flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newFilterQuery}
+                  onChange={(e) => {
+                    setNewFilterQuery(e.target.value);
+                    setNewFilterOpen(true);
+                  }}
+                  onFocus={() => setNewFilterOpen(true)}
+                  onBlur={() => setTimeout(() => setNewFilterOpen(false), 200)}
+                  onKeyDown={handleNewFilterKeyDown}
+                  placeholder="Type a champion, item, or augment..."
+                  className="flex-1 min-w-0 px-3 py-2 text-sm bg-[#0f1218] text-white border border-white/10 rounded focus:outline-none focus:border-[#e2b714] transition-colors placeholder:text-zinc-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setNewFilterExclude(prev => !prev)}
+                  className={`px-2.5 py-2 text-xs font-medium rounded border transition-colors cursor-pointer shrink-0 ${
+                    newFilterExclude
+                      ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                      : 'bg-[#1a1e28] text-zinc-400 border-white/10 hover:text-zinc-200'
+                  }`}
+                >
+                  {newFilterExclude ? 'Excluding' : 'Exclude'}
+                </button>
+                {newFilterOpen && newFilterQuery.trim() !== '' && (() => {
+                  const matchedChamps = getFilteredChampions(newFilterQuery).slice(0, 5);
+                  const matchedItems = getFilteredItems(newFilterQuery).slice(0, 5);
+                  const matchedAugments = getFilteredAugments(newFilterQuery).slice(0, 5);
+                  const hasMatches = matchedChamps.length > 0 || matchedItems.length > 0 || matchedAugments.length > 0;
+
+                  return (
+                    <div className="absolute top-full left-0 right-0 bg-[#181c24] border border-white/15 rounded mt-1 max-h-64 overflow-y-auto z-20">
+                      {matchedChamps.map(([id, champ]) => (
+                        <div
+                          key={`champ-${id}`}
+                          onClick={() => addFilterFromSuggestion('champion', champ.name, champ.name, champ.image)}
+                          className="flex items-center justify-between px-3 py-2 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0 text-sm"
+                        >
+                          <div className="flex items-center min-w-0">
+                            {champ.image && (
+                              <img src={champ.image} alt={champ.name} className="w-5 h-5 mr-2.5 rounded-sm shrink-0" />
+                            )}
+                            <span className="text-zinc-100 truncate">{champ.name}</span>
+                          </div>
+                          <span className="text-[10px] uppercase tracking-wider text-zinc-500 ml-2 shrink-0">Champion</span>
+                        </div>
+                      ))}
+                      {matchedItems.map(item => {
+                        const label = item.meta?.name || `Item ${item.item_id}`;
+                        return (
+                          <div
+                            key={`item-${item.item_id}`}
+                            onClick={() => addFilterFromSuggestion('item', item.item_id.toString(), label, item.meta?.image)}
+                            className="flex items-center justify-between px-3 py-2 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0 text-sm"
+                          >
+                            <div className="flex items-center min-w-0">
+                              {item.meta?.image && (
+                                <img src={item.meta.image} alt={label} className="w-5 h-5 mr-2.5 rounded-sm shrink-0" />
+                              )}
+                              <span className="text-zinc-100 truncate">{label}</span>
+                            </div>
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500 ml-2 shrink-0">Item</span>
+                          </div>
+                        );
+                      })}
+                      {matchedAugments.map(augment => {
+                        const label = augment.meta?.nameTRA || augment.meta?.name || `Augment ${augment.augment_id}`;
+                        const img = augment.meta?.img || augment.meta?.image;
+                        return (
+                          <div
+                            key={`aug-${augment.augment_id}`}
+                            onClick={() => addFilterFromSuggestion('augment', augment.augment_id.toString(), label, img)}
+                            className="flex items-center justify-between px-3 py-2 hover:bg-white/5 cursor-pointer border-b border-white/5 last:border-b-0 text-sm"
+                          >
+                            <div className="flex items-center min-w-0">
+                              {img && (
+                                <img src={img} alt={label} className="w-5 h-5 mr-2.5 rounded-sm shrink-0" />
+                              )}
+                              <span className="text-zinc-100 truncate">{label}</span>
+                            </div>
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500 ml-2 shrink-0">Augment</span>
+                          </div>
+                        );
+                      })}
+                      {!hasMatches && (
+                        <div className="px-3 py-2.5 text-xs text-zinc-500">No matches</div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
             </div>
-          )}
-        </div>
-
-        {/* Minimum Games Filter */}
-        <div className="mb-6">
-          <div className="mb-4">
-            <h3 className="text-lg font-semibold text-white mb-1">Minimum Games</h3>
-            <p className="text-gray-400 text-sm">Set minimum games threshold for data reliability</p>
           </div>
-          <div className="flex items-center space-x-3">
-            <label className="flex items-center space-x-3">
-              <span className="text-gray-300 font-medium">Min Games:</span>
-              <input
-                type="number"
-                min="0"
-                value={minGames}
-                onChange={(e) => setMinGames(Number(e.target.value))}
-                className="w-24 p-2.5 bg-gray-700/80 text-white border border-gray-600/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all duration-200"
-              />
+
+          {/* Minimum Games */}
+          <div className="pt-4 border-t border-white/8 flex items-center justify-between">
+            <label htmlFor="min-games-input" className="text-xs font-medium text-zinc-400">
+              Minimum Games
             </label>
+            <input
+              id="min-games-input"
+              type="number"
+              min="0"
+              value={minGames}
+              onChange={(e) => setMinGames(Number(e.target.value))}
+              className="w-24 px-2.5 py-1.5 text-sm font-mono tabular-nums bg-[#0f1218] text-white border border-white/10 rounded focus:outline-none focus:border-[#e2b714] text-right"
+            />
           </div>
-        </div>
-      </div>
+        </aside>
 
-      {/* Results */}
-      <div className="flex-1">
-        <div className="mb-6">
-          <h2 className="text-2xl font-semibold text-white mb-2">Results</h2>
-          <p className="text-gray-400 text-sm">Explore your filtered data across different categories</p>
-        </div>
-        
-        {/* Tab Navigation */}
-        <div className="flex border-b border-gray-700/50 mb-6 bg-gray-800/30 rounded-t-lg overflow-hidden">
-          <button
-            onClick={() => setActiveTab('champions')}
-            className={`px-6 py-3 font-medium transition-all duration-200 border-b-2 ${
-              activeTab === 'champions' 
-                ? 'text-blue-400 border-blue-400 bg-blue-500/10' 
-                : 'text-gray-400 border-transparent hover:text-white hover:bg-gray-700/30'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <span>Teammates</span>
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('items')}
-            className={`px-6 py-3 font-medium transition-all duration-200 border-b-2 ${
-              activeTab === 'items' 
-                ? 'text-blue-400 border-blue-400 bg-blue-500/10' 
-                : 'text-gray-400 border-transparent hover:text-white hover:bg-gray-700/30 disabled:opacity-50 disabled:cursor-not-allowed'
-            }`}
-            disabled={filters.filter(f => f.type === 'champion').length !== 1}
-          >
-            <span className="flex items-center gap-2">
-              <span>Items</span>
-            </span>
-          </button>
-          <button
-            onClick={() => setActiveTab('augments')}
-            className={`px-6 py-3 font-medium transition-all duration-200 border-b-2 ${
-              activeTab === 'augments' 
-                ? 'text-blue-400 border-blue-400 bg-blue-500/10' 
-                : 'text-gray-400 border-transparent hover:text-white hover:bg-gray-700/30 disabled:opacity-50 disabled:cursor-not-allowed'
-            }`}
-            disabled={filters.filter(f => f.type === 'champion').length !== 1}
-          >
-            <span className="flex items-center gap-2">
-              <span>Augments</span>
-            </span>
-          </button>
-        </div>
-        
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mb-4"></div>
-            <p className="text-gray-400 text-lg">Loading data...</p>
+        {/* Right Canvas: Results Table */}
+        <main className="p-6 md:p-8 flex flex-col min-w-0">
+          {/* Tabs */}
+          <div className="flex items-center gap-6 border-b border-white/8 mb-6">
+            <button
+              onClick={() => setActiveTab('champions')}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
+                activeTab === 'champions'
+                  ? 'border-[#e2b714] text-white'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Teammates
+            </button>
+            <button
+              onClick={() => setActiveTab('items')}
+              disabled={!canViewItems}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                activeTab === 'items'
+                  ? 'border-[#e2b714] text-white'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Items
+            </button>
+            <button
+              onClick={() => setActiveTab('augments')}
+              disabled={!singleChampSelected}
+              className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                activeTab === 'augments'
+                  ? 'border-[#e2b714] text-white'
+                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Augments
+            </button>
           </div>
-        ) : activeTab === 'champions' ? (
-          results.length === 0 ? (
-            <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-8 text-center">
-              <div className="text-4xl mb-4">🔍</div>
-              <p className="text-gray-400 text-lg">No data found</p>
-              <p className="text-gray-500 text-sm mt-2">Try adjusting your filters to see results</p>
+
+          {loading ? (
+            <div className="flex items-center gap-3 py-16 text-sm text-zinc-400">
+              <div className="w-4 h-4 border-2 border-white/15 border-t-[#e2b714] rounded-full animate-spin" />
+              <span>Running query...</span>
+            </div>
+          ) : activeRows.length === 0 ? (
+            <div className="border border-white/8 bg-[#12151c] rounded p-10 text-center">
+              <p className="text-sm font-medium text-zinc-300">
+                {!hasAnyFilter
+                  ? 'No active filters'
+                  : activeTab === 'items' && !canViewItems
+                  ? 'Select a single champion or an augment to inspect items'
+                  : activeTab === 'augments' && !singleChampSelected
+                  ? 'Select a single champion to inspect augments'
+                  : 'No matching records'}
+              </p>
+              <p className="text-xs text-zinc-500 mt-1">
+                {!hasAnyFilter
+                  ? 'Add a champion, item, or augment in the left panel to begin.'
+                  : 'Try lowering the minimum games threshold or adjusting your filters.'}
+              </p>
             </div>
           ) : (
-            <div className="bg-gray-800/30 border border-gray-700/50 rounded-lg overflow-hidden backdrop-blur-sm shadow-xl">
-              <table className="w-full border-collapse">
+            <div className="border border-white/8 rounded overflow-hidden bg-[#12151c]">
+              <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="bg-gradient-to-r from-gray-700/80 to-gray-700/60 border-b border-gray-600/50">
-                    <th className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30">
-                      <span className="flex items-center gap-2">
-                        <span>Champion</span>
-                      </span>
+                  <tr className="border-b border-white/8 bg-[#161a22] text-left text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th className="py-3 px-4 font-semibold">
+                      {activeTab === 'champions' ? 'Champion' : activeTab === 'items' ? 'Item' : 'Augment'}
                     </th>
-                    <th 
-                      className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30 cursor-pointer hover:bg-gray-600/50 transition-colors duration-150"
+                    <th
                       onClick={() => handleSort('games')}
+                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-32"
                     >
-                      <span className="flex items-center gap-2">
-                        <span>Games</span>
-                        {sortConfig.key === 'games' && (
-                          <span className="text-blue-400 ml-1">
-                            {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                          </span>
-                        )}
-                      </span>
+                      Games {sortConfig.key === 'games' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
-                    <th 
-                      className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30 cursor-pointer hover:bg-gray-600/50 transition-colors duration-150"
+                    <th
                       onClick={() => handleSort('winrate')}
+                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-32"
                     >
-                      <span className="flex items-center gap-2">
-                        <span>Win Rate</span>
-                        {sortConfig.key === 'winrate' && (
-                          <span className="text-blue-400 ml-1">
-                            {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                          </span>
-                        )}
-                      </span>
+                      Win Rate {sortConfig.key === 'winrate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
+                    </th>
+                    <th
+                      onClick={() => handleSort('delta')}
+                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-28"
+                    >
+                      Delta {sortConfig.key === 'delta' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sortData(results).map((result, index) => (
-                    <tr key={index} className="border-b border-gray-700/30 hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-purple-500/10 transition-all duration-200 group">
-                      <td className="p-4">
-                        <div className="flex items-center">
-                          <div className="relative">
-                            {getChampionImageById(result.key) && (
-                              <img 
-                                src={getChampionImageById(result.key)} 
-                                alt={getChampionNameById(result.key)}
-                                className="w-10 h-10 mr-3 rounded-lg border-2 border-gray-600/50 group-hover:border-blue-500/50 transition-colors duration-200"
+                  {activeRows.map((result, index) => {
+                    const img =
+                      activeTab === 'champions'
+                        ? getChampionImageById(result.key)
+                        : activeTab === 'items'
+                        ? result.meta?.image
+                        : (result.meta?.image || result.meta?.img);
+
+                    const label =
+                      activeTab === 'champions'
+                        ? getChampionNameById(result.key)
+                        : activeTab === 'items'
+                        ? (result.meta?.name || `Item ${result.key}`)
+                        : (result.meta?.nameTRA || result.meta?.name || `Augment ${result.key}`);
+
+                    return (
+                      <tr
+                        key={result.key ?? index}
+                        className="border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition-colors"
+                      >
+                        <td className="py-2.5 px-4">
+                          <div className="flex items-center gap-3">
+                            {img && (
+                              <img
+                                src={img}
+                                alt={label}
+                                className="w-8 h-8 rounded-sm border border-white/10 object-cover shrink-0"
                               />
                             )}
+                            <span className="font-medium text-zinc-100">{label}</span>
                           </div>
-                          <div>
-                            <div className="font-medium text-white group-hover:text-blue-300 transition-colors duration-200">
-                              {getChampionNameById(result.key)}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center">
-                          <span className="text-green-400 font-semibold text-lg">{result.games.toLocaleString()}</span>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center">
-                          <span className={`font-bold text-lg ${
-                            result.winrate >= 0.55 ? 'text-green-400' : 
-                            result.winrate >= 0.5 ? 'text-yellow-400' : 
-                            'text-red-400'
-                          }`}>
-                            {(result.winrate * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-300">
+                          {result.games.toLocaleString()}
+                        </td>
+                        <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(result.winrate)}`}>
+                          {(result.winrate * 100).toFixed(1)}%
+                        </td>
+                        <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-medium ${deltaColor(result.delta)}`}>
+                          {formatDelta(result.delta)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-          )
-        ) : activeTab === 'items' ? (
-          itemStats.length === 0 ? (
-            <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-8 text-center">
-              <div className="text-4xl mb-4">🔍</div>
-              <p className="text-gray-400 text-lg">No data found</p>
-              <p className="text-gray-500 text-sm mt-2">Try adjusting your filters to see results</p>
-            </div>
-          ) : (
-            <div className="bg-gray-800/30 border border-gray-700/50 rounded-lg overflow-hidden backdrop-blur-sm shadow-xl">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-gradient-to-r from-gray-700/80 to-gray-700/60 border-b border-gray-600/50">
-                    <th className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30">
-                      <span className="flex items-center gap-2">
-                        <span>Item</span>
-                      </span>
-                    </th>
-                    <th 
-                      className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30 cursor-pointer hover:bg-gray-600/50 transition-colors duration-150"
-                      onClick={() => handleSort('games')}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>Games</span>
-                        {sortConfig.key === 'games' && (
-                          <span className="text-blue-400 ml-1">
-                            {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                          </span>
-                        )}
-                      </span>
-                    </th>
-                    <th 
-                      className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30 cursor-pointer hover:bg-gray-600/50 transition-colors duration-150"
-                      onClick={() => handleSort('winrate')}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>Win Rate</span>
-                        {sortConfig.key === 'winrate' && (
-                          <span className="text-blue-400 ml-1">
-                            {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                          </span>
-                        )}
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortData(itemStats).map((result, index) => (
-                    <tr key={index} className="border-b border-gray-700 hover:bg-gray-750">
-                      <td className="p-3">
-                        <div className="flex items-center">
-                          {result.meta?.image && (
-                            <img 
-                              src={result.meta.image} 
-                              alt={result.meta.name}
-                              className="w-8 h-8 mr-2 rounded"
-                            />
-                          )}
-                          <span>{result.meta?.name || `Item ${result.key}`}</span>
-                        </div>
-                      </td>
-                      <td className="p-3">{result.games}</td>
-                      <td className="p-3">
-                        {(result.winrate * 100).toFixed(2)}%
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        ) : activeTab === 'augments' ? (
-          augmentStats.length === 0 ? (
-            <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-8 text-center">
-              <div className="text-4xl mb-4">🔍</div>
-              <p className="text-gray-400 text-lg">Select a single champion to view augment stats</p>
-              <p className="text-gray-500 text-sm mt-2">Add a champion filter to see augment data</p>
-            </div>
-          ) : (
-            <div className="bg-gray-800/30 border border-gray-700/50 rounded-lg overflow-hidden backdrop-blur-sm shadow-xl">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-gradient-to-r from-gray-700/80 to-gray-700/60 border-b border-gray-600/50">
-                    <th className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30">
-                      <span className="flex items-center gap-2">
-                        <span>Augment</span>
-                      </span>
-                    </th>
-                    <th 
-                      className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30 cursor-pointer hover:bg-gray-600/50 transition-colors duration-150"
-                      onClick={() => handleSort('games')}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>Games</span>
-                        {sortConfig.key === 'games' && (
-                          <span className="text-blue-400 ml-1">
-                            {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                          </span>
-                        )}
-                      </span>
-                    </th>
-                    <th 
-                      className="p-4 text-left text-gray-300 font-semibold border-b border-gray-600/30 cursor-pointer hover:bg-gray-600/50 transition-colors duration-150"
-                      onClick={() => handleSort('winrate')}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>Win Rate</span>
-                        {sortConfig.key === 'winrate' && (
-                          <span className="text-blue-400 ml-1">
-                            {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                          </span>
-                        )}
-                      </span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortData(augmentStats).map((result, index) => (
-                    <tr key={index} className="border-b border-gray-700 hover:bg-gray-750">
-                      <td className="p-3">
-                        <div className="flex items-center">
-                          {
-                            <img 
-                              src={result.meta.image}
-                              alt={result.meta.nameTRA || result.meta.name}
-                              className="w-8 h-8 mr-2 rounded"
-                            />
-                          }
-                          <span>{result.meta?.nameTRA || result.meta?.name || `Augment ${result.key}`}</span>
-                        </div>
-                      </td>
-                      <td className="p-3">{result.games}</td>
-                      <td className="p-3">
-                        {(result.winrate * 100).toFixed(2)}%
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        ) : null}
+          )}
+        </main>
       </div>
     </div>
   );

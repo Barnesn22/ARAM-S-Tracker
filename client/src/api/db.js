@@ -209,3 +209,126 @@ export async function getSummonerMatches(puuid) {
     return rowsToMatches(await wasm.getSummonerRows(puuid), puuid);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Data Explorer queries
+// ---------------------------------------------------------------------------
+
+export async function getChampions() {
+  if (isElectron()) {
+    return window.electronAPI.db.getChampions();
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getChampions();
+  }
+  try {
+    return await apiClient.getChampions();
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getChampions();
+  }
+}
+
+export async function getItems() {
+  if (isElectron()) {
+    return window.electronAPI.db.getItems();
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getItems();
+  }
+  try {
+    return await apiClient.getItems();
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getItems();
+  }
+}
+
+export async function getAugments() {
+  if (isElectron()) {
+    return window.electronAPI.db.getAugments();
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getAugments();
+  }
+  try {
+    return await apiClient.getAugments();
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getAugments();
+  }
+}
+
+export async function getExplorerData(filters = {}) {
+  if (isElectron()) {
+    return window.electronAPI.db.getExplorerData(filters);
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getExplorerData(filters);
+  }
+  try {
+    return await apiClient.getExplorerData(filters);
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getExplorerData(filters);
+  }
+}
+
+export async function getExplorerItems(champId, filters = {}) {
+  if (isElectron()) {
+    return window.electronAPI.db.getExplorerItems(champId, filters);
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getExplorerItems(champId, filters);
+  }
+  try {
+    return await apiClient.getExplorerItems(champId, filters);
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getExplorerItems(champId, filters);
+  }
+}
+
+export async function getExplorerAugments(champId, filters = {}) {
+  if (isElectron()) {
+    return window.electronAPI.db.getExplorerAugments(champId, filters);
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getExplorerAugments(champId, filters);
+  }
+  try {
+    return await apiClient.getExplorerAugments(champId, filters);
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getExplorerAugments(champId, filters);
+  }
+}
+
+export async function getExplorerGamesCount(filters = {}) {
+  if (isElectron()) {
+    return window.electronAPI.db.getExplorerGamesCount(filters);
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.getExplorerGamesCount(filters);
+  }
+  try {
+    return await apiClient.getExplorerGamesCount(filters);
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.getExplorerGamesCount(filters);
+  }
+}

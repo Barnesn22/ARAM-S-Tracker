@@ -217,6 +217,13 @@ ipcMain.handle('db:champion-augment-stats', (_e, champId, opts) => db.getChampio
 ipcMain.handle('db:champion-synergies',     (_e, champId, opts) => db.getChampionSynergies(champId, opts));
 ipcMain.handle('db:champion-counters',      (_e, champId, opts) => db.getChampionCounters(champId, opts));
 ipcMain.handle('db:summoner-rows', (_e, puuid) => db.getSummonerRows(puuid));
+ipcMain.handle('db:champions',             () => db.getChampions());
+ipcMain.handle('db:items',                 () => db.getItems());
+ipcMain.handle('db:augments',              () => db.getAugments());
+ipcMain.handle('db:explorer-data',         (_e, filters) => db.getExplorerData(filters));
+ipcMain.handle('db:explorer-items',        (_e, champId, filters) => db.getExplorerItems(champId, filters));
+ipcMain.handle('db:explorer-augments',     (_e, champId, filters) => db.getExplorerAugments(champId, filters));
+ipcMain.handle('db:explorer-games-count',  (_e, filters) => db.getExplorerGamesCount(filters));
 
 // Manual Update Handlers
 ipcMain.handle("check-for-updates", async () => {
