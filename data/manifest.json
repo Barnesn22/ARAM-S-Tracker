@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-11-30T20:21:17.756189+00:00",
+  "generated_at": "2026-12-03T05:01:02.933964+00:00",
   "schema_version": 1,
   "tables": {
     "matches": {
       "category": "fact",
       "files": [
         {
-          "bytes": 2080366,
+          "bytes": 3684361,
           "patch": "16.23",
           "path": "matches/patch=16.23/data.parquet",
-          "rows": 126112,
-          "sha256": "29e16b4a0ec9a7d0898b7d6bf2d3778e90a5cd604d084c381629d4d472514100"
+          "rows": 224634,
+          "sha256": "8d157a4b46cbdc7dc00108d8552f42ec1500666e0793656840ecc6764f4b6584"
         }
       ],
       "partition_by": "patch",
@@ -22,11 +22,11 @@
       "category": "fact",
       "files": [
         {
-          "bytes": 61291596,
+          "bytes": 110402877,
           "patch": "16.23",
           "path": "participants/patch=16.23/data.parquet",
-          "rows": 1230140,
-          "sha256": "9df47938a693e4a61ea2de1f20e42de2dff6ac91ae164470f18c47261a639b70"
+          "rows": 2215150,
+          "sha256": "db7541b5af369b21322be9e860764813a5ea824c8e78bc63aa2bc5354fcf00ba"
         }
       ],
       "partition_by": "patch",
@@ -39,11 +39,11 @@
       "category": "dimension",
       "files": [
         {
-          "bytes": 19326718,
+          "bytes": 25119793,
           "patch": null,
           "path": "summoners.parquet",
-          "rows": 435948,
-          "sha256": "6ea805522922c5767a878e3a479b3bb0eeacbe712e1d26f6b4a5e63bcab9cab4"
+          "rows": 564558,
+          "sha256": "3ca6ee83f2bb2286ed8312218846b39826a57788a882d85cd63d18d59352d9e0"
         }
       ],
       "primary_key": [

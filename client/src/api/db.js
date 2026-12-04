@@ -156,3 +156,56 @@ export async function getChampionCounters(champId, { patch } = {}) {
     return wasm.getChampionCounters(champId, { patch });
   }
 }
+
+function rowsToMatches(rows, puuid) {
+  const byMatch = new Map();
+  for (const r of rows) {
+    if (!byMatch.has(r.match_id)) byMatch.set(r.match_id, []);
+    byMatch.get(r.match_id).push(r);
+  }
+
+  const norm = (p) => ({
+    ...p,
+    win: p.win ? 1 : 0,            // Parquet gives booleans; ProfilePage checks === 1
+    items: p.items ?? [],
+    augments: p.augments ?? [],
+  });
+
+  const matches = [];
+  for (const [match_id, parts] of byMatch) {
+    const me = parts.find(p => p.puuid === puuid);
+    if (!me) continue;
+    matches.push({
+      match_id,
+      game_creation: me.game_creation,   // now epoch ms, so the numeric sort works
+      game_duration: me.game_duration,
+      queue_type: me.game_mode,          // was me.queue_type
+      player: norm(me),
+      participants: parts.map(norm),
+    });
+  }
+  return matches.sort((a, b) => b.game_creation - a.game_creation);
+}
+
+async function getSummonerMatchesRest(puuid) {
+  // Move your existing dbGames + Promise.all transform block from ProfilePage here, unchanged,
+  // and return the sorted, null-filtered array.
+}
+
+export async function getSummonerMatches(puuid) {
+  if (isElectron()) {
+    const rows = await window.electronAPI.db.getSummonerRows(puuid);
+    return rowsToMatches(rows, puuid);
+  }
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return rowsToMatches(await wasm.getSummonerRows(puuid), puuid);
+  }
+  try {
+    return await getSummonerMatchesRest(puuid);
+  } catch (err) {
+    console.warn('REST API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return rowsToMatches(await wasm.getSummonerRows(puuid), puuid);
+  }
+}

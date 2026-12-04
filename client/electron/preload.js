@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     getChampionAugmentStats: (champId, opts) => ipcRenderer.invoke('db:champion-augment-stats', champId, opts),
     getChampionSynergies:    (champId, opts) => ipcRenderer.invoke('db:champion-synergies', champId, opts),
     getChampionCounters:     (champId, opts) => ipcRenderer.invoke('db:champion-counters', champId, opts),
+    getSummonerRows: (puuid) => ipcRenderer.invoke('db:summoner-rows', puuid),
   },
 });
 

@@ -142,3 +142,52 @@ export async function getChampionCounters(champId, { patch } = {}) {
   `);
   return rows.map(r => ({ champ_id: Number(r.champ_id), games: Number(r.games), winrate: Number(r.winrate) }));
 }
+
+export async function getSummonerRows(puuid) {
+  const rows = await run(`
+    WITH me AS (
+      SELECT summoner_id
+      FROM read_parquet('${S_FILE}')
+      WHERE puuid = $puuid
+    ),
+    my_matches AS (
+      SELECT DISTINCT match_id
+      FROM read_parquet('${P_GLOB}', hive_partitioning = false)
+      WHERE summoner_id IN (SELECT summoner_id FROM me)
+    )
+    SELECT
+      p.*,
+      s.puuid,
+      s.summoner_name,
+      s.tagline,
+      CAST(epoch(m.game_creation) * 1000 AS BIGINT) AS game_creation,
+      m.game_duration,
+      m.game_mode
+    FROM read_parquet('${P_GLOB}', hive_partitioning = false) p
+    JOIN my_matches mm ON mm.match_id = p.match_id
+    LEFT JOIN read_parquet('${M_GLOB}', hive_partitioning = false) m
+      ON m.match_id = p.match_id
+    LEFT JOIN read_parquet('${S_FILE}') s
+      ON s.summoner_id = p.summoner_id
+  `, { puuid });
+
+  const num = (v) => (v == null ? v : Number(v));
+  const list = (v) => (Array.isArray(v) ? v.map(Number) : []);
+
+  return rows.map(r => ({
+    ...r,
+    team_id:            num(r.team_id),
+    champ_id:           num(r.champ_id),
+    kills:              num(r.kills),
+    deaths:             num(r.deaths),
+    assists:            num(r.assists),
+    pentakills:         num(r.pentakills),
+    gold_earned:        num(r.gold_earned),
+    total_damage_dealt: num(r.total_damage_dealt),
+    game_creation:      num(r.game_creation),
+    game_duration:      num(r.game_duration),
+    game_mode:          num(r.game_mode),
+    items:              list(r.items),
+    augments:           list(r.augments),
+  }));
+}

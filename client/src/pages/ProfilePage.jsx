@@ -3,6 +3,8 @@ import ProfileStats from "../components/ProfileStats.jsx";
 import MatchHistory from "../components/MatchHistory.jsx";
 import ChampionFilterDropdown from "../components/ChampionFilterDropdown.jsx";
 import apiClient from "../api/client.js";
+import * as db from "../api/db.js";
+import { isStatic } from "../utils/staticMode.js";
 
 const ProfilePage = ({ champByKey }) => {
   const [gameName, setGameName] = useState("");
@@ -26,91 +28,17 @@ const ProfilePage = ({ champByKey }) => {
     setProfileStats(null);
 
     try {
-        // Fetch PUUID from alias lookup endpoint to get database data
+        // inside handleSearch's try block:
         const summoner = await window.electronAPI.fetchSummonerInfo(gameName, tagLine || "NA1");
         const puuid = summoner.puuid;
         setCurrentPuuid(puuid);
-        
-        // Fetch all games from database
-        const dbGames = await apiClient.getSummonerGames(puuid);
-        console.log("Database games:", dbGames)
-        console.log("Database games found:", dbGames.length);
-        
-        // Transform database games to MatchCard format
-        const transformedMatches = await Promise.all(
-            dbGames.map(async (dbGame) => {
-                try {
-                    let participants;
-                    
-                    try {
-                        // Try to fetch participants with items and augments for this match
-                        participants = await apiClient.getMatchParticipantsWithItems(dbGame.match_id);
-                    } catch (enhancedError) {
-                        console.warn("Enhanced endpoint failed, falling back to basic participants:", enhancedError.message);
-                        // Fallback to original endpoint
-                        const basicParticipants = await apiClient.getMatchParticipantsByMatchId(dbGame.match_id);
-                        participants = basicParticipants.map(p => ({
-                            ...p,
-                            items: [],
-                            augments: []
-                        }));
-                    }
-                    
-                    return {
-                        match_id: dbGame.match_id,
-                        game_creation: dbGame.game_creation,
-                        game_duration: dbGame.game_duration,
-                        queue_type: dbGame.queue_type,
-                        player: {
-                            win: dbGame.win,
-                            kills: dbGame.kills,
-                            deaths: dbGame.deaths,
-                            assists: dbGame.assists,
-                            champ_id: dbGame.champ_id,
-                            gold_earned: dbGame.gold_earned,
-                            total_damage_dealt: dbGame.total_damage_dealt,
-                            pentakills: dbGame.pentakills
-                        },
-                        participants: participants.map(p => ({
-                            match_id: dbGame.match_id,
-                            team_id: p.team_id,
-                            puuid: p.puuid,
-                            champ_id: p.champ_id,
-                            win: p.win,
-                            kills: p.kills,
-                            deaths: p.deaths,
-                            assists: p.assists,
-                            gold_earned: p.gold_earned,
-                            total_damage_dealt: p.total_damage_dealt,
-                            pentakills: p.pentakills,
-                            summoner_name: p.summoner_name,
-                            items: p.items || [],
-                            augments: p.augments || []
-                        }))
-                    };
-                } catch (error) {
-                    console.error("Error transforming database game:", dbGame.match_id, error);
-                    return null;
-                }
-            })
-        );
-        
-        // Filter out null matches and sort by game_creation descending (most recent first)
-        const validMatches = transformedMatches.filter(m => m !== null);
-        validMatches.sort((a, b) => b.game_creation - a.game_creation);
-        
+
+        const validMatches = await db.getSummonerMatches(puuid);
         setProfileMatches(validMatches);
-        
-        // Calculate stats from all matches
-        if (validMatches && validMatches.length > 0) {
-            const wins = validMatches.filter(match => match.player?.win === 1).length;
-            const totalGames = validMatches.length;
-            const winRate = wins / totalGames;
-            
-            setProfileStats({
-                winrate: winRate,
-                games_played: totalGames
-            });
+
+        if (validMatches.length > 0) {
+          const wins = validMatches.filter(m => m.player?.win === 1).length;
+          setProfileStats({ winrate: wins / validMatches.length, games_played: validMatches.length });
         }
         console.log("Final matches from database:", validMatches);
         
@@ -185,14 +113,11 @@ const ProfilePage = ({ champByKey }) => {
             placeholder="Enter tag line"
           />
           <button type="submit" className="!bg-black font-header font-medium px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors">Search</button>
-          <button 
-            type="button"
-            className="!bg-blue-600 font-header font-medium px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed" 
-            onClick={handleUpdate}
-            disabled={!currentPuuid || isUpdating}
-          >
-            {isUpdating ? 'Updating...' : 'Update'}
-          </button>
+          {!isStatic() && (
+            <button type="button" onClick={handleUpdate} disabled={!currentPuuid || isUpdating} /* ... */>
+              {isUpdating ? 'Updating...' : 'Update'}
+            </button>
+          )}
         </form>
       </div>
 

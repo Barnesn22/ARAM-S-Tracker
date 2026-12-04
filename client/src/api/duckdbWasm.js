@@ -22,17 +22,21 @@ let _dbPromise = null;
 let _registeredFiles = new Set();
 let _manifest = null;
 
-// Convert Apache Arrow table into plain JS objects with Number() conversions for BigInt
+function toJS(val) {
+  if (typeof val === 'bigint') return Number(val);
+  if (val && typeof val === 'object' && typeof val.toArray === 'function') {
+    return Array.from(val.toArray(), toJS);
+  }
+  return val;
+}
+
 function arrowToObjects(table) {
   if (!table || table.numRows === 0) return [];
   const fields = table.schema.fields.map(f => f.name);
   const rows = [];
   for (let i = 0; i < table.numRows; i++) {
     const obj = {};
-    for (const f of fields) {
-      const val = table.getChild(f)?.get(i);
-      obj[f] = typeof val === 'bigint' ? Number(val) : val;
-    }
+    for (const f of fields) obj[f] = toJS(table.getChild(f)?.get(i));
     rows.push(obj);
   }
   return rows;
@@ -49,6 +53,56 @@ export async function fetchManifest() {
     console.warn('Could not load remote manifest, falling back to local/empty:', err);
     return null;
   }
+}
+
+async function ensureTableRegistered(table, viewName) {
+  const { db, conn } = await getDuckDB();
+  const manifest = await fetchManifest();
+  const files = manifest?.tables?.[table]?.files;
+  if (!files?.length) return false;
+
+  const vFiles = [];
+  for (const file of files) {
+    const vName = `${table}_` + file.path.replace(/[^a-zA-Z0-9_.]/g, '_');
+    vFiles.push(vName);
+    if (!_registeredFiles.has(vName)) {
+      await db.registerFileURL(vName, `${LFS_MEDIA_BASE_URL}/${file.path}`,
+        duckdb.DuckDBDataProtocol.HTTP, false);
+      _registeredFiles.add(vName);
+    }
+  }
+  const list = vFiles.map(f => `'${f}'`).join(', ');
+  await conn.query(`
+    CREATE OR REPLACE VIEW ${viewName} AS
+    SELECT * FROM read_parquet([${list}], hive_partitioning = false)
+  `);
+  return true;
+}
+
+export async function getSummonerRows(puuid) {
+  const { conn } = await getDuckDB();
+  const ok =
+    (await ensureTableRegistered('participants', 'participants')) &&
+    (await ensureTableRegistered('matches', 'matches')) &&
+    (await ensureTableRegistered('summoners', 'summoners'));
+  if (!ok) return [];
+
+  const safe = String(puuid).replace(/'/g, "''");
+  const result = await conn.query(`
+    WITH me AS (SELECT summoner_id FROM summoners WHERE puuid = '${safe}'),
+    my_matches AS (
+      SELECT DISTINCT match_id FROM participants
+      WHERE summoner_id IN (SELECT summoner_id FROM me)
+    )
+    SELECT p.*, s.puuid, s.summoner_name, s.tagline,
+           CAST(epoch(m.game_creation) * 1000 AS BIGINT) AS game_creation,
+           m.game_duration, m.game_mode
+    FROM participants p
+    JOIN my_matches mm ON mm.match_id = p.match_id
+    LEFT JOIN matches m ON m.match_id = p.match_id
+    LEFT JOIN summoners s ON s.summoner_id = p.summoner_id
+  `);
+  return arrowToObjects(result);
 }
 
 export async function getDuckDB() {
