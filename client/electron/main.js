@@ -224,6 +224,7 @@ ipcMain.handle('db:explorer-data',         (_e, filters) => db.getExplorerData(f
 ipcMain.handle('db:explorer-items',        (_e, champId, filters) => db.getExplorerItems(champId, filters));
 ipcMain.handle('db:explorer-augments',     (_e, champId, filters) => db.getExplorerAugments(champId, filters));
 ipcMain.handle('db:explorer-games-count',  (_e, filters) => db.getExplorerGamesCount(filters));
+ipcMain.handle('db:ingest-lcu-matches',    (_e, lcuResponse) => db.ingestLcuMatches(lcuResponse, lcuService.fetchMatchDetails));
 
 // Manual Update Handlers
 ipcMain.handle("check-for-updates", async () => {

@@ -418,3 +418,212 @@ export async function getExplorerGamesCount(filters = {}) {
   `);
   return { total_games: Number(rows[0]?.total_games ?? 0) };
 }
+
+// ---------------------------------------------------------------------------
+// LCU Match History -> Parquet ingestion
+// ---------------------------------------------------------------------------
+
+function esc(val) {
+  if (val === null || val === undefined) return 'NULL';
+  return `'${String(val).replace(/'/g, "''")}'`;
+}
+
+export async function ingestLcuMatches(lcuResponse, fetchMatchDetails = null) {
+  const summaryGames = Array.isArray(lcuResponse)
+    ? lcuResponse
+    : lcuResponse?.games?.games || lcuResponse?.games || [];
+
+  console.log(`[DuckDB] ingestLcuMatches: received ${summaryGames.length} summary games`);
+  if (!summaryGames.length) return { added: 0 };
+
+  const conn = await getConn();
+
+  // Check existing match_ids
+  const existingRows = await run(`SELECT match_id FROM read_parquet('${M_GLOB}', hive_partitioning = false)`);
+  const existingMatchIds = new Set(existingRows.map(r => String(r.match_id)));
+
+  // Filter to only new ARAM Mayhem (queueId 2400) games, then fetch full 10-participant match details if available
+  const newSummaryGames = summaryGames.filter(g => {
+    if (Number(g.queueId) !== 2400) return false;
+    const region = g.platformId || 'NA1';
+    return !existingMatchIds.has(`${region}_${g.gameId}`);
+  });
+
+  console.log(`[DuckDB] ingestLcuMatches: ${newSummaryGames.length} new games (existing=${existingMatchIds.size})`);
+  if (!newSummaryGames.length) return { added: 0 };
+
+  const games = fetchMatchDetails
+    ? await Promise.all(
+        newSummaryGames.map(async g => {
+          try {
+            const full = await fetchMatchDetails(g.gameId);
+            return full && full.participants ? full : g;
+          } catch (err) {
+            console.warn(`[DuckDB] fetchMatchDetails failed for ${g.gameId}:`, err?.message || err);
+            return g;
+          }
+        })
+      )
+    : newSummaryGames;
+
+  // Load existing summoners map (puuid -> summoner_id)
+  const summonerRows = await run(`SELECT summoner_id, puuid FROM read_parquet('${S_FILE}')`);
+  const puuidToId = new Map();
+  let maxSummonerId = 0;
+  for (const r of summonerRows) {
+    const id = Number(r.summoner_id);
+    if (id > maxSummonerId) maxSummonerId = id;
+    if (r.puuid) puuidToId.set(String(r.puuid), id);
+  }
+
+  const newMatches = [];
+  const newParticipants = [];
+  const newSummoners = [];
+
+  for (const g of games) {
+    const region = g.platformId || 'NA1';
+    const matchId = `${region}_${g.gameId}`;
+    if (existingMatchIds.has(matchId)) continue;
+    existingMatchIds.add(matchId);
+
+    const versionParts = String(g.gameVersion || '16.23').split('.');
+    const patch = versionParts.length >= 2 ? `${versionParts[0]}.${versionParts[1]}` : '16.23';
+    const creationDate = new Date(g.gameCreation || Date.now());
+    const creationIso = creationDate.toISOString();
+    const gameDate = creationIso.slice(0, 10);
+    const ingestedAt = new Date().toISOString();
+
+    newMatches.push({
+      match_id: matchId,
+      region,
+      patch,
+      game_creation: creationIso,
+      game_date: gameDate,
+      game_duration: Number(g.gameDuration || 0),
+      game_mode: Number(g.queueId || 450),
+      ingested_at: ingestedAt,
+    });
+    
+    console.log(newMatches.length)
+
+    const idMap = new Map();
+    for (const ident of g.participantIdentities || []) {
+      idMap.set(ident.participantId, ident.player || {});
+    }
+
+    for (const p of g.participants || []) {
+      const player = idMap.get(p.participantId) || {};
+      const puuid = player.puuid ? String(player.puuid) : null;
+      let summonerId = puuid ? puuidToId.get(puuid) : null;
+      if (!summonerId) {
+        maxSummonerId += 1;
+        summonerId = maxSummonerId;
+        if (puuid) {
+          puuidToId.set(puuid, summonerId);
+          newSummoners.push({
+            summoner_id: summonerId,
+            puuid,
+            summoner_name: player.gameName || player.summonerName || '',
+            tagline: player.tagLine || '',
+            region,
+            updated_at: ingestedAt,
+          });
+        }
+      }
+
+      const s = p.stats || {};
+      const items = [s.item0, s.item1, s.item2, s.item3, s.item4, s.item5]
+        .map(v => Number(v || 0))
+        .filter(v => v > 0);
+      const augments = [s.playerAugment1, s.playerAugment2, s.playerAugment3, s.playerAugment4]
+        .map(v => Number(v || 0))
+        .filter(v => v > 0);
+
+      newParticipants.push({
+        match_id: matchId,
+        summoner_id: summonerId,
+        patch,
+        game_date: gameDate,
+        champ_id: Number(p.championId || 0),
+        team_id: Number(p.teamId || 100),
+        win: Boolean(s.win),
+        kills: Number(s.kills || 0),
+        deaths: Number(s.deaths || 0),
+        assists: Number(s.assists || 0),
+        pentakills: Number(s.pentaKills || 0),
+        total_damage_dealt: Number(s.totalDamageDealtToChampions || 0),
+        magic_damage: Number(s.magicDamageDealtToChampions || 0),
+        physical_damage: Number(s.physicalDamageDealtToChampions || 0),
+        true_damage_dealt: Number(s.trueDamageDealtToChampions || 0),
+        total_damage_taken: Number(s.totalDamageTaken || 0),
+        damage_self_mitigated: Number(s.damageSelfMitigated || 0),
+        damage_to_objectives: Number(s.damageDealtToObjectives || 0),
+        gold_earned: Number(s.goldEarned || 0),
+        total_heal: Number(s.totalHeal || 0),
+        time_cc_others: Number(s.timeCCingOthers || 0),
+        items,
+        augments,
+      });
+    }
+  }
+
+  if (newMatches.length === 0) return { added: 0 };
+
+  // Append new summoners if any
+  if (newSummoners.length > 0) {
+    const sumValues = newSummoners
+      .map(s => `(${s.summoner_id}::BIGINT, ${esc(s.puuid)}, ${esc(s.summoner_name)}, ${esc(s.tagline)}, ${esc(s.region)}, ${esc(s.updated_at)}::TIMESTAMPTZ)`)
+      .join(',\n');
+    const tmpSummoners = S_FILE + '.tmp';
+    await conn.run(`
+      COPY (
+        SELECT * FROM read_parquet('${S_FILE}')
+        UNION ALL
+        SELECT * FROM (VALUES ${sumValues}) AS t(summoner_id, puuid, summoner_name, tagline, region, updated_at)
+      ) TO '${tmpSummoners}' (FORMAT PARQUET)
+    `);
+    fs.renameSync(tmpSummoners, S_FILE);
+  }
+
+  // Group matches and participants by patch
+  const patches = [...new Set(newMatches.map(m => m.patch))];
+  for (const patch of patches) {
+    const pMatches = newMatches.filter(m => m.patch === patch);
+    const mDir = path.join(DATA_DIR, 'matches', `patch=${patch}`);
+    fs.mkdirSync(mDir, { recursive: true });
+    const mFile = path.join(mDir, 'data.parquet').replace(/\\/g, '/');
+    const mTmp = mFile + '.tmp';
+
+    const mValues = pMatches
+      .map(m => `(${esc(m.match_id)}, ${esc(m.region)}, ${esc(m.patch)}, ${esc(m.game_creation)}::TIMESTAMPTZ, ${esc(m.game_date)}::DATE, ${m.game_duration}::INTEGER, ${m.game_mode}::INTEGER, ${esc(m.ingested_at)}::TIMESTAMPTZ)`)
+      .join(',\n');
+
+    const mNewSelect = `SELECT * FROM (VALUES ${mValues}) AS t(match_id, region, patch, game_creation, game_date, game_duration, game_mode, ingested_at)`;
+    const mQuery = fs.existsSync(mFile)
+      ? `SELECT * FROM read_parquet('${mFile}') UNION ALL ${mNewSelect}`
+      : mNewSelect;
+    await conn.run(`COPY (${mQuery}) TO '${mTmp}' (FORMAT PARQUET)`);
+    fs.renameSync(mTmp, mFile);
+
+    const pParts = newParticipants.filter(p => p.patch === patch);
+    if (pParts.length > 0) {
+      const pDir = path.join(DATA_DIR, 'participants', `patch=${patch}`);
+      fs.mkdirSync(pDir, { recursive: true });
+      const pFile = path.join(pDir, 'data.parquet').replace(/\\/g, '/');
+      const pTmp = pFile + '.tmp';
+
+      const pValues = pParts
+        .map(p => `(${esc(p.match_id)}, ${p.summoner_id}::BIGINT, ${esc(p.patch)}, ${esc(p.game_date)}::DATE, ${p.champ_id}::INTEGER, ${p.team_id}::SMALLINT, ${p.win}::BOOLEAN, ${p.kills}::SMALLINT, ${p.deaths}::SMALLINT, ${p.assists}::SMALLINT, ${p.pentakills}::SMALLINT, ${p.total_damage_dealt}::INTEGER, ${p.magic_damage}::INTEGER, ${p.physical_damage}::INTEGER, ${p.true_damage_dealt}::INTEGER, ${p.total_damage_taken}::INTEGER, ${p.damage_self_mitigated}::INTEGER, ${p.damage_to_objectives}::INTEGER, ${p.gold_earned}::INTEGER, ${p.total_heal}::INTEGER, ${p.time_cc_others}::FLOAT, [${p.items.join(',')}]::INTEGER[], [${p.augments.join(',')}]::INTEGER[])`)
+        .join(',\n');
+
+      const pNewSelect = `SELECT * FROM (VALUES ${pValues}) AS t(match_id, summoner_id, patch, game_date, champ_id, team_id, win, kills, deaths, assists, pentakills, total_damage_dealt, magic_damage, physical_damage, true_damage_dealt, total_damage_taken, damage_self_mitigated, damage_to_objectives, gold_earned, total_heal, time_cc_others, items, augments)`;
+      const pQuery = fs.existsSync(pFile)
+        ? `SELECT * FROM read_parquet('${pFile}') UNION ALL ${pNewSelect}`
+        : pNewSelect;
+      await conn.run(`COPY (${pQuery}) TO '${pTmp}' (FORMAT PARQUET)`);
+      fs.renameSync(pTmp, pFile);
+    }
+  }
+
+  return { added: newMatches.length };
+}

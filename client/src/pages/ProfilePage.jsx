@@ -70,18 +70,27 @@ const ProfilePage = ({ champByKey }) => {
   }, [filteredMatches]);
 
   const handleUpdate = useCallback(async () => {
+    console.log("searching")
     if (!gameName || !tagLine || !currentPuuid) return;
 
     setIsUpdating(true);
     setError("");
 
     try {
-        // Trigger server ingestion for the summoner
-        console.log("Starting ingestion for:", `${gameName}#${tagLine}`);
-        const ingestionResult = await apiClient.ingestSummonerData(gameName, tagLine);
-        console.log("Ingestion result:", ingestionResult);
-        
-        // Refresh data after ingestion
+        if (window.electronAPI?.fetchMatchHistory) {
+          console.log("Fetching latest matches via LCU for:", `${gameName}#${tagLine}`);
+          const lcuMatches = await window.electronAPI.fetchMatchHistory(currentPuuid, 100);
+          if (window.electronAPI?.db?.ingestLcuMatches) {
+            const ingestResult = await window.electronAPI.db.ingestLcuMatches(lcuMatches);
+            console.log("Parquet ingestion result:", ingestResult);
+          }
+        } else if (!isStatic()) {
+          console.log("Starting ingestion for:", `${gameName}#${tagLine}`);
+          const ingestionResult = await apiClient.ingestSummonerData(gameName, tagLine);
+          console.log("Ingestion result:", ingestionResult);
+        }
+
+        // Refresh data from DuckDB / API
         await handleSearch();
         
     } catch (err) {

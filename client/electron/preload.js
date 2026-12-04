@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     getExplorerItems:        (champId, filters) => ipcRenderer.invoke('db:explorer-items', champId, filters),
     getExplorerAugments:     (champId, filters) => ipcRenderer.invoke('db:explorer-augments', champId, filters),
     getExplorerGamesCount:   (filters)        => ipcRenderer.invoke('db:explorer-games-count', filters),
+    ingestLcuMatches:        (lcuResponse)    => ipcRenderer.invoke('db:ingest-lcu-matches', lcuResponse),
   },
 });
 
