@@ -10,37 +10,43 @@ function TeamChampCard({
   
   return (
     <div
-      className={`h-full flex items-center gap-3 bg-gradient-to-r from-[#2a2a3a] to-[#333344] p-3 rounded-xl w-full shadow-lg backdrop-blur-sm transition-all duration-300 hover:shadow-xl hover:from-[#333344] hover:to-[#3a3a4a]
-        ${isPlayer ? "ring-2 ring-emerald-500 ring-offset-2 ring-offset-[#1a1a2e]" : ""}
+      className={`flex items-center gap-3 p-2.5 rounded-lg w-full border transition-colors duration-150
+        ${isPlayer
+          ? "bg-[#1f2e2b] border-emerald-500/60"
+          : "bg-[#232336] border-[#34344a] hover:bg-[#2a2a40] hover:border-[#464663]"}
         ${align === "right" ? "flex-row-reverse text-right" : ""}`}
     >
-      <div className="relative">
-        <img
-          src={champ.image}
-          alt={champ.name}
-          className="w-16 h-16 rounded-lg object-cover border-2 border-[#4a4a5a] shadow-md"
-        />
-        {isPlayer && (
-          <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-[#1a1a2e] animate-pulse"></div>
-        )}
-      </div>
+      <img
+        src={champ.image}
+        alt={champ.name}
+        className={`w-12 h-12 rounded-md object-cover border shrink-0 ${
+          isPlayer ? "border-emerald-500/60" : "border-[#3f3f58]"
+        }`}
+      />
 
       <div className="flex flex-col min-w-0 flex-1">
-        <span className="truncate text-sm font-bold text-white mb-1">
-          {champ.name}
-        </span>
+        <div className={`flex items-center gap-1.5 ${align === "right" ? "flex-row-reverse" : ""}`}>
+          <span className="truncate text-sm font-semibold text-white">
+            {champ.name}
+          </span>
+          {isPlayer && (
+            <span className="shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              You
+            </span>
+          )}
+        </div>
 
-        <span className="truncate text-xs text-gray-400 mb-1">
+        <span className="truncate text-xs text-gray-400">
           {name}
         </span>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-yellow-400">
-            MVP: {score ?? "--"}
+        <div className={`flex items-center gap-1.5 mt-0.5 ${align === "right" ? "justify-end" : ""}`}>
+          <span className="text-[11px] font-medium text-gray-400">MVP</span>
+          <span className={`text-xs font-semibold tabular-nums ${
+            score && score > 50 ? "text-amber-400" : "text-gray-200"
+          }`}>
+            {score ?? "--"}
           </span>
-          {score && score > 50 && (
-            <span className="text-xs text-orange-400">⭐</span>
-          )}
         </div>
       </div>
     </div>

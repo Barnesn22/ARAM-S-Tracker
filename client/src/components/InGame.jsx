@@ -13,7 +13,11 @@ export default function InGame({
   augmentMap
 }) {
   if (!player || !player.championId) {
-    return <div>Loading...</div>;
+    return (
+      <div className="flex ml-16 h-screen items-center justify-center text-gray-400 text-sm">
+        Waiting for live game data...
+      </div>
+    );
   }
 
   const playerChamp = champByKey[player.championId];
@@ -23,14 +27,15 @@ export default function InGame({
     <div className="flex ml-16 h-screen text-[#f0f0f0] overflow-hidden">
 
       {/* LEFT TEAM */}
-      <div className="hidden lg:flex lg:flex-col lg:gap-4 lg:p-6 lg:justify-center lg:w-[22%]">
-        <div className="text-center mb-4">
-          <h3 className="text-lg font-semibold text-blue-400 mb-2">Team Blue</h3>
-          <div className="h-px bg-gradient-to-r from-transparent via-blue-500 to-transparent"></div>
+      <div className="hidden lg:flex lg:flex-col lg:gap-3 lg:p-6 lg:justify-center lg:w-[22%]">
+        <div className="pb-2.5 mb-1 border-b border-blue-500/35">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+            Team Blue
+          </h3>
         </div>
-        <div className="flex flex-col gap-4">
-          {teamOne.map((participant, index) => (
-            <div key={participant.championId} className="transform h-[20%] transition-all duration-300 hover:scale-105">
+        <div className="flex flex-col gap-2.5">
+          {teamOne.map((participant) => (
+            <div key={participant.championId}>
               <TeamChampCard 
                 champ={champByKey[participant.championId]} 
                 player={player}
@@ -43,8 +48,8 @@ export default function InGame({
       </div>
 
       {/* CENTER */}
-      <div className="flex-1 flex flex-col items-center justify-center p-4 lg:p-8">
-        <div className="w-full">
+      <div className="flex-1 flex flex-col items-center justify-center p-4 lg:p-6 min-w-0">
+        <div className="w-full h-full flex items-center">
           <CenterChampView 
             champ={playerChamp}
             winrate={winrate}
@@ -55,14 +60,15 @@ export default function InGame({
       </div>
 
       {/* RIGHT TEAM */}
-      <div className="hidden lg:flex lg:flex-col lg:gap-4 lg:p-6 lg:justify-center lg:w-[22%]">
-        <div className="text-center mb-4">
-          <h3 className="text-lg font-semibold text-red-400 mb-2">Team Red</h3>
-          <div className="h-px bg-gradient-to-r from-transparent via-red-500 to-transparent"></div>
+      <div className="hidden lg:flex lg:flex-col lg:gap-3 lg:p-6 lg:justify-center lg:w-[22%]">
+        <div className="pb-2.5 mb-1 border-b border-red-500/35 text-right">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-red-400">
+            Team Red
+          </h3>
         </div>
-        <div className="flex flex-col gap-3">
-          {teamTwo.map((participant, index) => (
-            <div key={participant.championId} className="transform h-[20%]transition-all duration-300 hover:scale-105">
+        <div className="flex flex-col gap-2.5">
+          {teamTwo.map((participant) => (
+            <div key={participant.championId}>
               <TeamChampCard 
                 champ={champByKey[participant.championId]}
                 player={player}

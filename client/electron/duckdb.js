@@ -169,6 +169,8 @@ export async function getSummonerRows(puuid) {
       ON m.match_id = p.match_id
     LEFT JOIN read_parquet('${S_FILE}') s
       ON s.summoner_id = p.summoner_id
+    WHERE m.game_mode = 2400
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY p.match_id, p.summoner_id) = 1
   `, { puuid });
 
   const num = (v) => (v == null ? v : Number(v));
@@ -445,26 +447,34 @@ export async function ingestLcuMatches(lcuResponse, fetchMatchDetails = null) {
   // Filter to only new ARAM Mayhem (queueId 2400) games, then fetch full 10-participant match details if available
   const newSummaryGames = summaryGames.filter(g => {
     if (Number(g.queueId) !== 2400) return false;
-    const region = g.platformId || 'NA1';
-    return !existingMatchIds.has(`${region}_${g.gameId}`);
+    return !existingMatchIds.has(String(g.gameId));
   });
 
   console.log(`[DuckDB] ingestLcuMatches: ${newSummaryGames.length} new games (existing=${existingMatchIds.size})`);
   if (!newSummaryGames.length) return { added: 0 };
 
   const games = fetchMatchDetails
-    ? await Promise.all(
-        newSummaryGames.map(async g => {
-          try {
-            const full = await fetchMatchDetails(g.gameId);
-            return full && full.participants ? full : g;
-          } catch (err) {
-            console.warn(`[DuckDB] fetchMatchDetails failed for ${g.gameId}:`, err?.message || err);
-            return g;
+  ? await Promise.all(
+      newSummaryGames.map(async g => {
+        try {
+          const full = await fetchMatchDetails(g.gameId);
+          if (full && full.participants) {
+            return {
+              ...full,
+              gameId: g.gameId,
+              platformId: g.platformId || full.platformId,
+              queueId: g.queueId ?? full.queueId,
+              gameCreation: full.gameCreation ?? g.gameCreation,
+            };
           }
-        })
-      )
-    : newSummaryGames;
+          return g;
+        } catch (err) {
+          console.warn(`[DuckDB] fetchMatchDetails failed for ${g.gameId}:`, err?.message || err);
+          return g;
+        }
+      })
+    )
+  : newSummaryGames;
 
   // Load existing summoners map (puuid -> summoner_id)
   const summonerRows = await run(`SELECT summoner_id, puuid FROM read_parquet('${S_FILE}')`);
@@ -482,7 +492,7 @@ export async function ingestLcuMatches(lcuResponse, fetchMatchDetails = null) {
 
   for (const g of games) {
     const region = g.platformId || 'NA1';
-    const matchId = `${region}_${g.gameId}`;
+    const matchId = String(g.gameId);
     if (existingMatchIds.has(matchId)) continue;
     existingMatchIds.add(matchId);
 

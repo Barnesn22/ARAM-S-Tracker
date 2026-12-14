@@ -122,32 +122,10 @@ async function fetchSummonerInfo(gameName, tagLine) {  const res = await lcuRequ
 }
 
 async function fetchMatchHistory(puuid, numMatches = 100) {
-  const pageSize = 20;
-  const allGames = [];
-  let lastMeta = null;
-
-  for (let beg = 0; beg < numMatches; beg += pageSize) {
-    const end = Math.min(beg + pageSize - 1, numMatches - 1);
-    try {
-      const res = await lcuRequest(`/lol-match-history/v1/products/lol/${puuid}/matches?begIndex=${beg}&endIndex=${end}`);
-      lastMeta = res;
-      const games = res?.games?.games || res?.games || [];
-      console.log(`[LCU] fetchMatchHistory beg=${beg} end=${end} -> ${games.length} games`);
-      if (!games.length) break;
-      allGames.push(...games);
-      if (games.length < pageSize) break;
-    } catch (err) {
-      console.error(`[LCU] fetchMatchHistory error at beg=${beg} end=${end}:`, err?.message || err);
-      if (allGames.length > 0) break;
-      throw err;
-    }
-  }
-  console.log(`[LCU] fetchMatchHistory total collected: ${allGames.length}`);
-
-  if (lastMeta?.games?.games) {
-    return { ...lastMeta, games: { ...lastMeta.games, games: allGames } };
-  }
-  return { games: { games: allGames } };
+  const res = await lcuRequest(`/lol-match-history/v1/products/lol/${puuid}/matches?begIndex=0&endIndex=${numMatches - 1}`);
+  const games = res?.games?.games || res?.games || [];
+  console.log(`[LCU] fetchMatchHistory beg=0 end=${numMatches - 1} -> ${games.length} games`);
+  return res;
 }
 
 async function fetchMatchDetails(gameId) {

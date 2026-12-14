@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import apiClient from "../api/client";
+import { getChampionItemStats, getChampionAugmentStats } from "../api/db";
 
 function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
     const [searchTerm, setSearchTerm] = useState("");
@@ -7,8 +7,16 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
     const [augmentsByRarity, setAugmentsByRarity] = useState([]);
     const [loading, setLoading] = useState(true);
     const rarityOrder = ["kSilver", "kGold", "kPrismatic"];
+    const isFullItem = (item) => {
+      const meta = item.meta;
+      if (!meta) return false;
+      const hasNoUpgrades = !meta.into || meta.into.length === 0;
+      const isExpensiveEnough = (meta.gold?.total ?? 0) >= 2000;
+      return hasNoUpgrades && isExpensiveEnough;
+    };
+
     const topItems = [...itemWR]
-      .filter(item => item.games_played && item.games_played > 25)
+      .filter(item => isFullItem(item) && (item.games ?? item.games_played ?? 0) > 25)
       .sort((a, b) => b.winrate - a.winrate)
       .slice(0, 10);
     
@@ -25,8 +33,8 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
                 
                 // Fetch item stats, augment stats, and metadata in parallel
                 const [itemStats, augmentStats] = await Promise.all([
-                    apiClient.getChampionItemStats(champ.key),
-                    apiClient.getChampionAugmentStats(champ.key)
+                    getChampionItemStats(champ.key),
+                    getChampionAugmentStats(champ.key)
                 ]);
 
                 console.log("Raw itemStats:", itemStats)
@@ -44,7 +52,8 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
                 
                 // Group augments by rarity
                 const augmentsByRarity = enrichedAugments.reduce((acc, augment) => {
-                  const rarity = augment.rarity;
+                  const rarity = augment.meta?.rarity ?? augment.rarity;
+                  if (!rarity) return acc;
                   if (!acc[rarity]) {
                     acc[rarity] = [];
                   }
@@ -77,61 +86,54 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
 
     if (loading) {
         return (
-            <div className="flex flex-col w-full h-full bg-gradient-to-b from-transparent to-[#1a1a2e]/30 rounded-2xl p-6 items-center justify-center">
-                <div className="text-white text-lg">Loading champion data...</div>
+            <div className="flex flex-col w-full h-full rounded-xl p-6 items-center justify-center">
+                <div className="text-gray-400 text-sm">Loading champion data...</div>
             </div>
         );
     }
 
     return (
-      <div className="flex flex-col w-full h-full bg-gradient-to-b from-transparent to-[#1a1a2e]/30 rounded-2xl p-6">
+      <div className="flex flex-col w-full h-full gap-4 py-4">
 
         {/* ================= TOP HALF ================= */}
-        <div className="flex flex-1 items-center justify-center gap-6 lg:gap-12 flex-col lg:flex-row">
+        <div className="flex items-stretch justify-center gap-4 lg:gap-6 flex-col lg:flex-row">
 
           {/* LEFT SIDE — CHAMP */}
-          <div className="flex flex-col items-center bg-gradient-to-br from-[#2a2a3a]/50 to-[#333344]/50 backdrop-blur-md rounded-2xl p-4 lg:p-8 shadow-2xl border border-[#4a4a5a]/30 w-full lg:w-auto">
-            <div className="relative">
-              <img
-                src={champ.image}
-                alt={champ.name}
-                className="w-24 h-24 lg:w-32 lg:h-32 rounded-xl mb-4 border-4 border-[#4a4a5a] shadow-xl"
-              />
-              <div className="absolute inset-0 rounded-xl bg-gradient-to-t from-emerald-500/20 to-transparent pointer-events-none"></div>
-            </div>
+          <div className="flex flex-col items-center justify-center bg-[#232336] rounded-xl p-5 lg:p-6 border border-[#34344a] w-full lg:w-64 shrink-0">
+            <img
+              src={champ.image}
+              alt={champ.name}
+              className="w-20 h-20 lg:w-24 lg:h-24 rounded-lg mb-3 border border-[#3f3f58] object-cover"
+            />
 
-            <h1 className="text-2xl lg:text-4xl font-bold text-white mb-2 text-center">{champ.name}</h1>
+            <h1 className="text-xl lg:text-2xl font-bold text-white mb-2 text-center">{champ.name}</h1>
 
-            <div className="flex items-center gap-2">
-              <div className={`px-3 py-1 lg:px-4 lg:py-2 rounded-full font-bold text-xs lg:text-sm ${
-                winrate >= 0.55 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
-                winrate >= 0.5 ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30' :
-                'bg-red-500/20 text-red-400 border border-red-500/30'
-              }`}>
-                {(winrate * 100).toFixed(2)}% Winrate
-              </div>
+            <div className={`px-3 py-1 rounded-md font-semibold text-xs tabular-nums border ${
+              winrate >= 0.55 ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' :
+              winrate >= 0.5 ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' :
+              'bg-red-500/15 text-red-400 border-red-500/30'
+            }`}>
+              {(winrate * 100).toFixed(2)}% Winrate
             </div>
           </div>
 
           {/* RIGHT SIDE — ITEMS */}
-          <div className="flex flex-col items-center bg-gradient-to-br from-[#2a2a3a]/50 to-[#333344]/50 backdrop-blur-md rounded-2xl p-4 lg:p-8 shadow-2xl border border-[#4a4a5a]/30 w-full lg:w-auto">
-            <h2 className="text-xl lg:text-2xl font-bold text-white mb-4 lg:mb-6 flex items-center gap-2">
-              <span className="text-xl lg:text-2xl"></span> Top Items
+          <div className="flex-1 flex flex-col justify-center bg-[#232336] rounded-xl p-5 lg:p-6 border border-[#34344a] min-w-0">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-4 text-center">
+              Top Items
             </h2>
 
-            <div className="grid grid-cols-5 lg:gap-4 gap-2">
-              {topItems.map((item, index) => (
-                console.log(item),
+            <div className="grid grid-cols-5 gap-3 lg:gap-4 justify-items-center">
+              {topItems.map((item) => (
                 <div key={item.item_id} className="flex flex-col items-center group">
-                  <div className="relative">
-                    <img
-                      src={item.meta.image}
-                      className="w-10 h-10 lg:w-14 lg:h-14 rounded-lg border-2 border-[#4a4a5a] shadow-md transition-all duration-300 group-hover:scale-110 group-hover:border-yellow-500/50 group-hover:shadow-lg"
-                    />
-                  </div>
-                  <p className={`text-xs lg:text-sm mt-1 lg:mt-2 font-semibold ${
+                  <img
+                    src={item.meta.image}
+                    alt={item.meta?.name || "Item"}
+                    className="w-10 h-10 lg:w-12 lg:h-12 rounded-md border border-[#3f3f58] transition-colors duration-150 group-hover:border-amber-400/60"
+                  />
+                  <p className={`text-xs mt-1.5 font-semibold tabular-nums ${
                     item.winrate >= 0.6 ? 'text-emerald-400' :
-                    item.winrate >= 0.55 ? 'text-yellow-400' :
+                    item.winrate >= 0.55 ? 'text-amber-400' :
                     'text-gray-400'
                   }`}>
                     {(item.winrate * 100).toFixed(1)}%
@@ -144,21 +146,21 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
         </div>
 
         {/* ================= BOTTOM HALF ================= */}
-        <div className="flex flex-col flex-1 mb-8 mt-4 pt-6 bg-gradient-to-br from-[#2a2a3a]/30 to-[#333344]/30 backdrop-blur-sm rounded-2xl p-6 border border-[#4a4a5a]/20">
+        <div className="flex flex-col flex-1 min-h-0 bg-[#232336] rounded-xl p-5 border border-[#34344a]">
           {/* Search Bar */}
-          <div className="flex justify-center mb-6">
-            <div className="relative w-80">
+          <div className="flex justify-center mb-5">
+            <div className="relative w-full max-w-xs">
               <input
                 type="text"
                 placeholder="Search augments..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-4 py-3 bg-[#2a2a3a]/80 text-white rounded-xl border border-[#4a4a5a] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all duration-300 placeholder-gray-400"
+                className="w-full px-3.5 py-2 text-sm bg-[#1a1a2e] text-white rounded-lg border border-[#34344a] focus:border-blue-500 focus:outline-none transition-colors duration-150 placeholder-gray-500"
               />
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm("")}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white text-lg leading-none transition-colors duration-200"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-sm leading-none p-1 bg-transparent border-0"
                 >
                   ✕
                 </button>
@@ -166,25 +168,25 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 flex-1">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 flex-1 min-h-0">
           {rarityOrder.map((rarity) => {
             const list = Array.isArray(augmentsByRarity?.[rarity])
               ? augmentsByRarity[rarity]
               : [];
 
-            const rarityColors = {
-              'kSilver': 'from-gray-500 to-gray-600',
-              'kGold': 'from-yellow-500 to-amber-600', 
-              'kPrismatic': 'from-purple-500 to-pink-600'
+            const rarityStyles = {
+              'kSilver': 'text-slate-300 border-slate-400/30',
+              'kGold': 'text-amber-400 border-amber-400/30', 
+              'kPrismatic': 'text-fuchsia-400 border-fuchsia-400/30'
             };
 
             return (
-              <div key={rarity} className="flex flex-col items-center">
-                <h3 className={`text-base md:text-lg font-bold mb-3 md:mb-4 bg-gradient-to-r ${rarityColors[rarity]} bg-clip-text text-transparent`}>
-                  {rarity.replace("k", "").toUpperCase()}
+              <div key={rarity} className="flex flex-col items-center min-h-0">
+                <h3 className={`w-full text-center text-xs font-semibold uppercase tracking-wider pb-2 mb-3 border-b ${rarityStyles[rarity]}`}>
+                  {rarity.replace("k", "")}
                 </h3>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 md:gap-3 max-h-64 md:max-h-96 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-[#4a4a5a] scrollbar-track-transparent w-full">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-64 md:max-h-80 overflow-y-auto overflow-x-hidden custom-scrollbar w-full px-1">
                   {list
                     .slice()
                     .sort((a, b) => b.winrate - a.winrate)
@@ -195,31 +197,32 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
                       >
                         <div className="relative">
                           <img
-                            src={aug.meta.img}
-                            className={`w-10 h-10 md:w-14 md:h-14 cursor-pointer rounded-lg border-2 border-[#4a4a5a] shadow-md transition-all duration-300 hover:scale-110 hover:shadow-lg ${
+                            src={aug.meta?.image}
+                            alt={aug.meta?.nameTRA || "Augment"}
+                            className={`w-10 h-10 md:w-12 md:h-12 cursor-pointer rounded-md border transition-colors duration-150 ${
                               isAugmentMatch(aug) 
-                                ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-[#1e1e2f] scale-110 border-blue-500' 
-                                : ''
+                                ? 'border-blue-400 ring-2 ring-blue-500/40' 
+                                : 'border-[#3f3f58] group-hover:border-gray-400'
                             }`}
                           />
 
                           {/* Tooltip */}
-                          <div className="absolute left-1/2 transform -translate-x-1/2 bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br from-[#2a2a3a] to-[#333344] text-white text-xs md:text-sm p-2 md:p-3 rounded-xl shadow-2xl w-48 md:w-56 z-50 pointer-events-none border border-[#4a4a5a]/50">
-                            <div className="font-bold text-white mb-1 md:mb-2 text-xs md:text-sm">{aug.meta?.nameTRA}</div>
-                            <div className="flex justify-between text-xs">
+                          <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150 bg-[#181826] text-white text-xs p-2.5 rounded-lg shadow-lg w-48 z-50 pointer-events-none border border-[#3a3a52]">
+                            <div className="font-semibold text-white mb-1">{aug.meta?.nameTRA}</div>
+                            <div className="flex justify-between text-[11px] tabular-nums">
                               <span className="text-blue-400">Pick: {(aug.playrate * 100).toFixed(2)}%</span>
-                              <span className={`font-bold ${
+                              <span className={`font-semibold ${
                                 aug.winrate >= 0.55 ? 'text-emerald-400' :
-                                aug.winrate >= 0.5 ? 'text-yellow-400' :
+                                aug.winrate >= 0.5 ? 'text-amber-400' :
                                 'text-red-400'
                               }`}>Win: {(aug.winrate * 100).toFixed(2)}%</span>
                             </div>
                           </div>
                         </div>
 
-                        <p className={`text-xs mt-1 md:mt-2 font-bold ${
+                        <p className={`text-[11px] mt-1 font-semibold tabular-nums ${
                           aug.winrate >= 0.55 ? 'text-emerald-400' :
-                          aug.winrate >= 0.5 ? 'text-yellow-400' :
+                          aug.winrate >= 0.5 ? 'text-amber-400' :
                           'text-gray-400'
                         }`}>
                           {(aug.winrate * 100).toFixed(0)}%
