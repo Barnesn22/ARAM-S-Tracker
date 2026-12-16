@@ -2,7 +2,7 @@
 
 
 import { useEffect, useState, useMemo } from "react";
-import { HashRouter as Router, Route, Routes, Link } from "react-router-dom";
+import { HashRouter as Router, Route, Routes, Link, useLocation } from "react-router-dom";
 
 import ChampionTracker from "./pages/ChampionTracker.jsx";
 import GamePhaseContainer from "./pages/GamePhaseContainer.jsx";
@@ -154,115 +154,15 @@ function App() {
 
   return (
     <Router>
-      <div className="text-white bg-gradient-to-br from-[#0f0f23] to-[#1a1a2e] h-screen">
-        <div className="h-1/1 flex flex-col">
-          <div className="header-bar bg-[#121212] text-white flex items-center justify-between px-6 py-3 [-webkit-app-region:drag] border-b border-gray-700 shadow-lg font-header">
-            <div className="flex items-center gap-6">
-              {updateAvailable && (
-                <button
-                  onClick={downloadUpdate}
-                  className="[-webkit-app-region:no-drag] px-4 py-2 bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600 rounded-lg text-sm font-semibold shadow-md transform hover:scale-105 transition-all duration-200 animate-pulse"
-                  title="Update available! Click to download"
-                >
-                  {downloadProgress !== null ? `${Math.round(downloadProgress)}%` : 'Update'}
-                </button>
-              )}
-            </div>
+      <div className="text-[#EDF2F7] bg-primary h-screen flex flex-col overflow-hidden" style={{ backgroundImage: 'radial-gradient(ellipse 80% 35% at 50% -5%, rgba(86, 194, 240, 0.08), transparent)' }}>
+        <TopCommandBar
+          champions={champions}
+          updateAvailable={updateAvailable}
+          downloadProgress={downloadProgress}
+          downloadUpdate={downloadUpdate}
+        />
 
-            <div className={`flex items-center justify-center flex-1 px-8 transition-all duration-300 ease-in-out ml-16`}>
-              <div className="[-webkit-app-region:no-drag] w-full max-w-lg">
-                <ChampionSearch champions={champions} />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button 
-                onClick={() => window.electronAPI.minimize()} 
-                className="[-webkit-app-region:no-drag] w-8 h-8 rounded-md hover:bg-gray-700 transition-colors duration-200 flex items-center justify-center text-sm font-medium"
-              >
-                <i className="fa-solid fa-window-minimize"></i>
-              </button>
-              <button 
-                onClick={() => window.electronAPI.maximize()} 
-                className="[-webkit-app-region:no-drag] w-8 h-8 rounded-md hover:bg-gray-700 transition-colors duration-200 flex items-center justify-center text-sm"
-              >
-                <i className="fa-regular fa-window-maximize"></i>
-              </button>
-              <button 
-                onClick={() => window.electronAPI.close()} 
-                className="[-webkit-app-region:no-drag] w-8 h-8 rounded-md hover:bg-red-600 transition-colors duration-200 flex items-center justify-center text-sm font-medium"
-              >
-                <i className="fa-solid fa-x"></i>
-              </button>
-            </div>
-          </div>
-
-          {/* Collapsible Sidebar */}
-          <div 
-            className={`fixed left-0 top-[63px] bottom-0 z-10 bg-primary transition-all duration-300 ease-in-out border-r border-gray-700 ${sidebarExpanded ? 'w-64' : 'w-16'}`}
-            onMouseEnter={() => setSidebarExpanded(true)}
-            onMouseLeave={() => setSidebarExpanded(false)}
-          >
-            <div className="p-4 flex flex-col gap-2">
-              {/* Tracker link (hidden in static build) */}
-              {!__STATIC__ && (
-                <Link
-                  className="sidebar-link flex items-center gap-3 p-3 rounded-lg hover:bg-gray-700 transition-colors duration-200 text-[#8282b9] group font-header font-medium"
-                  to="/"
-                >
-                  <span className="sidebar-icon text-xl min-w-[24px] text-center"><i className="fa-solid fa-table"></i></span>
-                  <span className={`whitespace-nowrap transition-all duration-300 ${sidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'}`}>
-                    Tracker
-                  </span>
-                </Link>
-              )}
-
-              {/* Live Game link (hidden in static build) */}
-              {!__STATIC__ && (
-                <Link
-                  className="sidebar-link flex items-center gap-3 p-3 rounded-lg hover:bg-gray-700 transition-colors duration-200 text-[#8282b9] group font-header font-medium"
-                  to="/champ-select"
-                >
-                  <span className="sidebar-icon text-xl min-w-[24px] text-center"><i className="fa-solid fa-gamepad"></i></span>
-                  <span className={`whitespace-nowrap transition-all duration-300 ${sidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'}`}>
-                    Live Game
-                  </span>
-                </Link>
-              )}
-
-              <Link 
-                className="sidebar-link flex items-center gap-3 p-3 rounded-lg hover:bg-gray-700 transition-colors duration-200 text-[#8282b9] group font-header font-medium"
-                to="/profile"
-              >
-                <span className="sidebar-icon text-xl min-w-[24px] text-center"><i className="fa-regular fa-circle-user"></i></span>
-                <span className={`whitespace-nowrap transition-all duration-300 ${sidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'}`}>
-                  Profile View
-                </span>
-              </Link>
-
-              <Link 
-                className="sidebar-link flex items-center gap-3 p-3 rounded-lg hover:bg-gray-700 transition-colors duration-200 text-[#8282b9] group font-header font-medium"
-                to="/data-explorer"
-              >
-                <span className="sidebar-icon text-xl min-w-[24px] text-center"><i className="fa-regular fa-compass"></i></span>
-                <span className={`whitespace-nowrap transition-all duration-300 ${sidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'}`}>
-                  Data Explorer
-                </span>
-              </Link>
-
-              <Link 
-                className="sidebar-link flex items-center gap-3 p-3 rounded-lg hover:bg-gray-700 transition-colors duration-200 text-[#8282b9] group font-header font-medium"
-                to="/champions"
-              >
-                <span className="sidebar-icon text-xl min-w-[24px] text-center"><i className="fa-solid fa-list-ol"></i></span>
-                <span className={`whitespace-nowrap transition-all duration-300 ${sidebarExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-2 pointer-events-none'}`}>
-                  Champions
-                </span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex flex-1 overflow-y-auto flex-col custom-scrollbar">
+        <main className="flex flex-1 overflow-y-auto flex-col custom-scrollbar">
             <Routes>
               {/* Tracker route (hidden in static build) */}
               {!__STATIC__ && (
@@ -301,10 +201,105 @@ function App() {
                   itemMap={items} 
                 />} />
             </Routes>
-          </div>
+          </main>
         </div>
-      </div>
     </Router>
+  );
+}
+
+function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadUpdate }) {
+  const location = useLocation();
+  const navItems = [
+    ...(!__STATIC__
+      ? [
+          { to: "/", label: "Tracker", icon: "fa-solid fa-table" },
+          { to: "/champ-select", label: "Live Game", icon: "fa-solid fa-gamepad" },
+        ]
+      : []),
+    { to: "/profile", label: "Profile", icon: "fa-regular fa-circle-user" },
+    { to: "/data-explorer", label: "Data Explorer", icon: "fa-regular fa-compass" },
+    { to: "/champions", label: "Champions", icon: "fa-solid fa-list-ol" },
+  ];
+
+  return (
+    <header className="header-bar h-14 shrink-0 bg-secondary/90 backdrop-blur-md text-[#EDF2F7] flex items-center justify-between px-4 lg:px-6 [-webkit-app-region:drag] border-b border-white/[0.07] z-30">
+      <div className="flex items-center gap-6 [-webkit-app-region:no-drag]">
+        <Link to={__STATIC__ ? "/data-explorer" : "/"} className="flex items-center gap-2.5 group">
+          <span className="w-2 h-2 rounded-full bg-ice shadow-[0_0_8px_rgba(86,194,240,0.8)]" />
+          <span className="font-header font-bold tracking-tight text-base text-[#EDF2F7] group-hover:text-ice transition-colors">
+            Bridge Buddy
+          </span>
+        </Link>
+
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+          {navItems.map((item) => {
+            const isActive =
+              item.to === "/"
+                ? location.pathname === "/"
+                : location.pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`relative flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-header font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ice ${
+                  isActive
+                    ? "bg-accent text-[#EDF2F7]"
+                    : "text-[#8B9BB4] hover:text-[#EDF2F7] hover:bg-accent/50"
+                }`}
+              >
+                <i className={`${item.icon} ${isActive ? "text-ice" : "text-[#8B9BB4]"}`} />
+                <span>{item.label}</span>
+                {isActive && (
+                  <span className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-ice rounded-full" />
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="flex items-center gap-3 [-webkit-app-region:no-drag]">
+        {updateAvailable && (
+          <button
+            onClick={downloadUpdate}
+            className="px-3 py-1.5 bg-brass/20 text-brass border border-brass/40 hover:bg-brass/30 rounded-md text-xs font-semibold transition-colors"
+            title="Update available! Click to download"
+          >
+            {downloadProgress !== null ? `${Math.round(downloadProgress)}%` : "Update"}
+          </button>
+        )}
+
+        <div className="w-56 lg:w-72">
+          <ChampionSearch champions={champions} />
+        </div>
+
+        {window.electronAPI && (
+          <div className="flex items-center gap-1 pl-2 border-l border-white/[0.07]">
+            <button
+              onClick={() => window.electronAPI.minimize()}
+              aria-label="Minimize window"
+              className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
+            >
+              <i className="fa-solid fa-window-minimize" />
+            </button>
+            <button
+              onClick={() => window.electronAPI.maximize()}
+              aria-label="Maximize window"
+              className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
+            >
+              <i className="fa-regular fa-window-maximize" />
+            </button>
+            <button
+              onClick={() => window.electronAPI.close()}
+              aria-label="Close window"
+              className="w-7 h-7 rounded hover:bg-red-500/80 transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-white"
+            >
+              <i className="fa-solid fa-x" />
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
   );
 }
 

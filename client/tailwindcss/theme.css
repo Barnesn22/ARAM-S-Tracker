@@ -12,9 +12,11 @@
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
     monospace;
 
-  --color-primary: #1e1e2f;
-  --color-secondary: #2c2c3f;
-  --color-accent: #444;
+  --color-primary: #0D1117;
+  --color-secondary: #151B24;
+  --color-accent: #1C2430;
+  --color-ice: #56C2F0;
+  --color-brass: #D4A853;
   --animate-slideIn: slideIn 0.2s ease-out;
 
   --color-red-50: oklch(20% 0.031 120.757);

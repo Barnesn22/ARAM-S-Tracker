@@ -14,7 +14,7 @@ export default function InGame({
 }) {
   if (!player || !player.championId) {
     return (
-      <div className="flex ml-16 h-screen items-center justify-center text-gray-400 text-sm">
+      <div className="flex h-screen items-center justify-center text-gray-400 text-sm">
         Waiting for live game data...
       </div>
     );
@@ -24,7 +24,7 @@ export default function InGame({
   const winrate = getWinrate(player.championId, winrates) || 0;
 
   return (
-    <div className="flex ml-16 h-screen text-[#f0f0f0] overflow-hidden">
+    <div className="flex h-screen text-[#f0f0f0] overflow-hidden">
 
       {/* LEFT TEAM */}
       <div className="hidden lg:flex lg:flex-col lg:gap-3 lg:p-6 lg:justify-center lg:w-[22%]">

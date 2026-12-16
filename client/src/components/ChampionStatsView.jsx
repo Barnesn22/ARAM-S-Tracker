@@ -35,7 +35,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
 
         {/* Tab Navigation */}
         <div className="flex justify-center mb-6">
-          <div className="flex gap-2 bg-[#2a2a3a] rounded-lg p-1">
+          <div className="flex gap-2 bg-accent rounded-lg p-1">
             {['items', 'augments', 'counters', 'synergies', 'history'].map((tab) => (
               <div
                 key={tab}
@@ -60,7 +60,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
             <div className="w-full max-w-6xl space-y-6">
               {/* Sort Controls */}
               <div className="flex justify-center">
-                <div className="flex gap-2 bg-[#2a2a3a] rounded-lg p-1">
+                <div className="flex gap-2 bg-accent rounded-lg p-1">
                   <div
                     onClick={() => setItemSortBy("winrate")}
                     className={`px-4 py-2 rounded capitalize transition-colors cursor-pointer ${
@@ -87,7 +87,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
               {/* Main Content Layout */}
               <div className="flex gap-6">
                 {/* All Items Section - Main Grid */}
-                <div className="flex-1 bg-[#1a1a2e] rounded-xl p-6 shadow-2xl border border-[#2a2a3a]">
+                <div className="flex-1 bg-secondary rounded-xl p-6 shadow-2xl border border-white/[0.07]">
                   <h3 className="text-xl font-bold text-white mb-6 text-center">
                     All Items (by {itemSortBy === "winrate" ? "Winrate" : "Playrate"})
                   </h3>
@@ -97,7 +97,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                       .map((item, index) => (
                       <div 
                         key={item.item_id} 
-                        className="flex flex-col items-center bg-[#2a2a3a] rounded p-2 hover:bg-[#3a3a4a] transition-all duration-200 hover:scale-105 hover:shadow-lg group relative"
+                        className="flex flex-col items-center bg-accent rounded p-2 hover:bg-white/10 transition-all duration-200 hover:scale-105 hover:shadow-lg group relative"
                       >
                         <div className="relative">
                           <img
@@ -126,7 +126,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
 
                 {/* Boots Section - Right Column */}
                 {bootsWR && bootsWR.length > 0 && (
-                  <div className="w-48 bg-[#1a1a2e] rounded-xl p-4 shadow-2xl border border-[#2a2a3a]">
+                  <div className="w-48 bg-secondary rounded-xl p-4 shadow-2xl border border-white/[0.07]">
                     <h3 className="text-lg font-bold text-white mb-4 text-center">
                       Boots (by {itemSortBy === "winrate" ? "Winrate" : "Playrate"})
                     </h3>
@@ -136,7 +136,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                         .map((item, index) => (
                         <div 
                           key={item.item_id} 
-                          className="flex flex-col items-center bg-[#2a2a3a] rounded p-3 hover:bg-[#3a3a4a] transition-all duration-200 hover:scale-105 hover:shadow-lg group relative"
+                          className="flex flex-col items-center bg-accent rounded p-3 hover:bg-white/10 transition-all duration-200 hover:scale-105 hover:shadow-lg group relative"
                         >
                           <div className="relative">
                             <img
@@ -168,7 +168,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
         {activeTab === "augments" && (
           <div className="flex justify-center">
             <div className="w-full max-w-6xl">
-              <div className="bg-[#1a1a2e] rounded-xl p-6 shadow-2xl border border-[#2a2a3a]">
+              <div className="bg-secondary rounded-xl p-6 shadow-2xl border border-white/[0.07]">
                 <h3 className="text-xl font-bold text-white mb-6 text-center">Augments by Rarity</h3>
                 <div className="grid grid-cols-3 gap-8">
                   {rarityOrder.map((rarity) => {
@@ -197,7 +197,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                             .map((aug, index) => (
                               <div
                                 key={aug.augment_id}
-                                className="flex flex-col items-center bg-[#2a2a3a] rounded-lg p-3 hover:bg-[#3a3a4a] transition-all duration-200 hover:scale-105 hover:shadow-lg group relative"
+                                className="flex flex-col items-center bg-accent rounded-lg p-3 hover:bg-white/10 transition-all duration-200 hover:scale-105 hover:shadow-lg group relative"
                               >
                                 <div className="relative">
                                   <img
@@ -234,7 +234,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
         {activeTab === "counters" && (
           <div className="flex justify-center">
             <div className="w-full max-w-6xl">
-              <div className="bg-[#1a1a2e] rounded-xl p-6 shadow-2xl border border-[#2a2a3a]">
+              <div className="bg-secondary rounded-xl p-6 shadow-2xl border border-white/[0.07]">
                 <div className="flex items-center justify-center mb-6">
                   <h3 className="text-2xl font-bold text-white">Champion Counters</h3>
                 </div>
@@ -242,7 +242,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                   <div className="overflow-x-auto">
                     <table className="w-full text-white">
                       <thead>
-                        <tr className="border-b border-[#2a2a3a]">
+                        <tr className="border-b border-white/[0.07]">
                           <th className="text-left py-3 px-4 font-semibold">Rank</th>
                           <th className="text-left py-3 px-4 font-semibold">Champion</th>
                           <th className="text-center py-3 px-4 font-semibold">Games Together</th>
@@ -252,7 +252,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                       </thead>
                       <tbody>
                         {counters.map((counter, index) => (
-                          <tr key={counter.opponent_champ_id} className="border-b border-[#2a2a3a] hover:bg-[#2a2a3a] transition-colors">
+                          <tr key={counter.opponent_champ_id} className="border-b border-white/[0.07] hover:bg-accent transition-colors">
                             <td className="py-3 px-4">
                               <div className="flex items-center">
                                 <span className="font-bold text-lg text-blue-400">#{index + 1}</span>
@@ -309,7 +309,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
         {activeTab === "synergies" && (
           <div className="flex justify-center">
             <div className="w-full max-w-6xl">
-              <div className="bg-[#1a1a2e] rounded-xl p-6 shadow-2xl border border-[#2a2a3a]">
+              <div className="bg-secondary rounded-xl p-6 shadow-2xl border border-white/[0.07]">
                 <div className="flex items-center justify-center mb-6">
                   <h3 className="text-2xl font-bold text-white">Champion Synergies</h3>
                 </div>
@@ -317,7 +317,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                   <div className="overflow-x-auto">
                     <table className="w-full text-white">
                       <thead>
-                        <tr className="border-b border-[#2a2a3a]">
+                        <tr className="border-b border-white/[0.07]">
                           <th className="text-left py-3 px-4 font-semibold">Rank</th>
                           <th className="text-left py-3 px-4 font-semibold">Champion</th>
                           <th className="text-center py-3 px-4 font-semibold">Games Together</th>
@@ -327,7 +327,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                       </thead>
                       <tbody>
                         {synergies.map((synergy, index) => (
-                          <tr key={synergy.ally_champ_id} className="border-b border-[#2a2a3a] hover:bg-[#2a2a3a] transition-colors">
+                          <tr key={synergy.ally_champ_id} className="border-b border-white/[0.07] hover:bg-accent transition-colors">
                             <td className="py-3 px-4">
                               <div className="flex items-center">
                                 <span className="font-bold text-lg text-green-400">#{index + 1}</span>
@@ -384,15 +384,15 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
         {activeTab === "history" && (
           <div className="flex justify-center">
             <div className="w-full max-w-4xl">
-              <div className="bg-[#1a1a2e] rounded-xl p-8 shadow-2xl border border-[#2a2a3a] text-center">
+              <div className="bg-secondary rounded-xl p-8 shadow-2xl border border-white/[0.07] text-center">
                 <div className="flex justify-center mb-4">
-                  <div className="w-16 h-16 bg-[#2a2a3a] rounded-full flex items-center justify-center">
+                  <div className="w-16 h-16 bg-accent rounded-full flex items-center justify-center">
                     <span className="text-2xl">📈</span>
                   </div>
                 </div>
                 <h3 className="text-2xl font-bold text-white mb-4">Performance History</h3>
                 <p className="text-gray-400 mb-6">Historical data coming soon...</p>
-                <div className="bg-[#2a2a3a] rounded-lg p-4">
+                <div className="bg-accent rounded-lg p-4">
                   <p className="text-sm text-gray-500">This section will show {champ.name}'s performance over time</p>
                 </div>
               </div>

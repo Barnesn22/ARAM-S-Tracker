@@ -43,7 +43,7 @@ export default function ChampionSelect({
   }
 
   return (
-    <div className="flex ml-16 flex-col p-4 md:p-6 text-[#f0f0f0] min-h-full overflow-hidden">
+    <div className="flex flex-col p-4 md:p-6 text-[#f0f0f0] min-h-full overflow-hidden">
       
       {/* Bench */}
       {inChampSelect && (

@@ -1,22 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 @import "tailwindcss";
 @import "../tailwindcss/theme.css";
 
 :root {
   --font-primary: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-header: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-header: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
   
   font-family: var(--font-primary);
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: #f0f0f0;
-  background-color: #1e1e2f;
+  color-scheme: dark;
+  color: #EDF2F7;
+  background-color: #0D1117;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;

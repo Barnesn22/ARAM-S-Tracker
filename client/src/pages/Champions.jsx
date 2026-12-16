@@ -129,17 +129,17 @@ export default function ChampionsPage({ champions }) {
 
   function renderArrow(key) {
     if (sortKey !== key) return <span className="text-gray-500 ml-1">⇅</span>;
-    return sortDirection === "asc" ? <span className="text-blue-400 ml-1">↑</span> : <span className="text-blue-400 ml-1">↓</span>;
+    return sortDirection === "asc" ? <span className="text-ice ml-1">↑</span> : <span className="text-ice ml-1">↓</span>;
   }
 
   function getHeaderClass(key) {
-    return `p-3 cursor-pointer transition-all duration-200 hover:bg-[#2a2a3a] ${
-        sortKey === key ? "bg-[#2a2a3a] text-blue-400 font-bold" : "text-gray-300 hover:text-white"
+    return `p-3 cursor-pointer transition-all duration-200 hover:bg-accent ${
+        sortKey === key ? "bg-accent text-ice font-bold" : "text-gray-300 hover:text-white"
     }`;
     }
 
     function getCellClass(key) {
-    return sortKey === key ? "bg-[#1a1a2e]/50" : "";
+    return sortKey === key ? "bg-secondary/60" : "";
     }
 
   const handleChampionClick = (champKey) => {
@@ -147,20 +147,57 @@ export default function ChampionsPage({ champions }) {
   };
 
   if (loading) {
-    return <div className="p-5 text-center">Loading...</div>;
+    return (
+      <div className="p-8 max-w-6xl mx-auto">
+        <div className="flex items-center gap-3 text-[#8B9BB4] text-sm">
+          <div className="w-4 h-4 border-2 border-white/15 border-t-ice rounded-full animate-spin" />
+          <span>Loading champion telemetry…</span>
+        </div>
+      </div>
+    );
   }
 
+  const sTierCount = sortedData.filter((c) => c.tier === "S").length;
+  const aTierCount = sortedData.filter((c) => c.tier === "A").length;
+  const topChamp = [...sortedData].sort((a, b) => b.winrate - a.winrate)[0];
+
   return (
-    <div className="p-5 min-h-screen">
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">Champion Tier List</h1>
+    <div className="p-6 lg:p-8 min-h-screen">
+      <div className="max-w-6xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-ice font-semibold mb-1">
+              ARAM Meta Telemetry
+            </p>
+            <h1 className="text-3xl font-bold text-[#EDF2F7] font-header tracking-tight">
+              Champion Tier List
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs font-mono">
+            <div className="px-3 py-2 rounded-lg bg-secondary border border-white/[0.07]">
+              <span className="text-[#8B9BB4] block text-[10px] uppercase">S-Tier</span>
+              <span className="text-brass font-bold text-sm">{sTierCount}</span>
+            </div>
+            <div className="px-3 py-2 rounded-lg bg-secondary border border-white/[0.07]">
+              <span className="text-[#8B9BB4] block text-[10px] uppercase">A-Tier</span>
+              <span className="text-ice font-bold text-sm">{aTierCount}</span>
+            </div>
+            {topChamp && (
+              <div className="px-3 py-2 rounded-lg bg-secondary border border-white/[0.07]">
+                <span className="text-[#8B9BB4] block text-[10px] uppercase">Top WR</span>
+                <span className="text-[#EDF2F7] font-bold text-sm">
+                  {topChamp.name} {(topChamp.winrate * 100).toFixed(1)}%
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="bg-[#1a1a2e]/50 backdrop-blur-sm rounded-xl shadow-2xl border border-[#2a2a3a] overflow-hidden">
+        <div className="bg-secondary/80 rounded-xl border border-white/[0.07] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-[#2a2a3a]/80 sticky top-0 z-10">
+              <thead className="bg-accent/90 sticky top-0 z-10">
                 <tr>
                     <th className={getHeaderClass("name")} onClick={() => handleSort("name")}>
                     <div className="flex items-center justify-between">
@@ -203,7 +240,7 @@ export default function ChampionsPage({ champions }) {
                 {sortedData.map((champ, index) => (
                   <tr 
                     key={champ.champ_id} 
-                    className={`cursor-pointer transition-all duration-200 hover:bg-[#2a2a3a]/30 ${getCellClass("name")} ${index % 2 === 0 ? "bg-[#1a1a2e]/20" : ""}`}
+                    className={`cursor-pointer transition-all duration-200 hover:bg-accent/30 ${getCellClass("name")} ${index % 2 === 0 ? "bg-[#1a1a2e]/20" : ""}`}
                     onClick={() => handleChampionClick(champ.champ_id)}
                   >
                     {/* Champ */}
@@ -213,7 +250,7 @@ export default function ChampionsPage({ champions }) {
                           <img
                             src={champ.image}
                             alt={champ.name}
-                            className="w-12 h-12 rounded-lg border-2 border-[#2a2a3a]"
+                            className="w-12 h-12 rounded-lg border-2 border-white/[0.07]"
                           />
                           <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full ${tierBgColor(champ.tier)} border border-[#1a1a2e] flex items-center justify-center`}>
                             <span className="text-xs font-bold text-white">{champ.tier}</span>
@@ -276,7 +313,7 @@ function tierColor(tier) {
     case "B":
       return "text-yellow-400";
     case "C":
-      return "text-blue-400";
+      return "text-ice";
     default:
       return "text-gray-400";
   }
@@ -301,7 +338,7 @@ function tierBgColor(tier) {
 // 🎨 Winrate colors
 function getWinrateColor(winrate) {
   if (winrate >= 0.55) return "text-green-400";
-  if (winrate >= 0.52) return "text-blue-400";
+  if (winrate >= 0.52) return "text-ice";
   if (winrate >= 0.48) return "text-yellow-400";
   return "text-red-400";
 }

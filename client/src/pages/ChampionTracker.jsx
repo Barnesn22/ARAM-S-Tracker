@@ -76,103 +76,112 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
   });
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-[#0f0f23] to-[#1a1a2e] p-5">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-4">
-          <h1 className="text-3xl font-bold text-white font-header">ARAM S Tracker</h1>
-        </div>
-
-        <div className="flex gap-6 h-full">
-          <div className="w-80 flex-shrink-0">
-            <div className="bg-[#1a1a2e]/50 backdrop-blur-sm rounded-xl shadow-2xl border border-[#2a2a3a] p-4">
-              <h2 className="text-lg font-bold text-white mb-4 font-header">Progress Overview</h2>
-
-          {/* Overall */}
-          <div className="mb-4">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-white font-semibold text-sm">Overall Progress</span>
-              <span className="text-orange-400 font-bold text-sm">{percent.toFixed(1)}%</span>
-            </div>
-            <p className="text-gray-300 text-xs mb-2">
-              {completed} / {total} completed
-            </p>
-
-            <div className="w-full bg-[#2a2a3a] rounded-full h-3 overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-orange-500 to-orange-400 h-3 rounded-full transition-all duration-500 ease-out"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Role Breakdown */}
+    <div className="min-h-full bg-primary p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
           <div>
-            <h3 className="text-base font-semibold text-white mb-3 font-header">Filter by Role</h3>
-
-            <div className="flex flex-col gap-2">
-              {Object.entries(roleStats).map(([role, stats]) => {
-                const pct = (stats.completed / stats.total) * 100;
-                const isSelected = selectedRoles.includes(role);
-
-                return (
-                  <div
-                    key={role}
-                    className={`cursor-pointer p-2 rounded-lg transition-all duration-200 ${
-                      isSelected 
-                        ? "bg-[#2a2a3a] border border-orange-400" 
-                        : "bg-[#1a1a2e]/50 hover:bg-[#2a2a3a] border border-transparent"
-                    }`}
-                    onClick={() => {
-                      setSelectedRoles(prev =>
-                        prev.includes(role)
-                          ? prev.filter(r => r !== role) // remove
-                          : [...prev, role] // add
-                      );
-                    }}
-                  >
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-white font-medium text-sm">{role}</span>
-                      <span className="text-gray-300 text-xs">{stats.completed}/{stats.total}</span>
-                    </div>
-
-                    <div className="w-full bg-[#0f0f23] rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className="bg-gradient-to-r from-blue-500 to-blue-400 h-1.5 rounded-full transition-all duration-500 ease-out"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-brass font-semibold mb-1">
+              Challenge Progress
+            </p>
+            <h1 className="text-3xl font-bold text-[#EDF2F7] font-header tracking-tight">
+              ARAM S-Rank Tracker
+            </h1>
           </div>
-        </div>
-      </div>
-      <div className="flex-1">
-        <div className="bg-[#1a1a2e]/50 backdrop-blur-sm rounded-xl shadow-2xl border border-[#2a2a3a] p-4">
-          {/* Sync and Search Section */}
-          <div className="flex flex-col sm:flex-row gap-3 mb-4">
-            <button 
-              className="px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-400 text-white font-semibold rounded-lg hover:from-orange-600 hover:to-orange-500 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl text-sm font-header" 
-              onClick={syncFromLeague} 
-              disabled={syncing}
-            >
-              {syncing ? "Syncing..." : "Sync From League"}
-            </button>
 
-            <div className="flex-1 relative">
-              <input
-                type="text"
-                placeholder="Search champions..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full px-3 py-2 bg-[#2a2a3a]/50 border border-[#3a3a4a] rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-orange-400 transition-colors duration-200 text-sm"
-              />
-              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
-                🔍
+          <button
+            className="px-4 py-2 bg-ice/15 text-ice border border-ice/30 hover:bg-ice/25 font-semibold rounded-lg transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-header flex items-center gap-2 self-start sm:self-auto"
+            onClick={syncFromLeague}
+            disabled={syncing}
+          >
+            <i className={`fa-solid fa-rotate ${syncing ? "animate-spin" : ""}`} />
+            <span>{syncing ? "Syncing…" : "Sync from League"}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-6">
+          <aside className="w-full lg:w-72 shrink-0">
+            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] p-5 space-y-6">
+              <div>
+                <div className="flex justify-between items-baseline mb-1.5">
+                  <span className="text-xs uppercase tracking-wider text-[#8B9BB4] font-semibold">
+                    Overall Completion
+                  </span>
+                  <span className="text-brass font-mono font-bold text-lg">
+                    {percent.toFixed(1)}%
+                  </span>
+                </div>
+                <p className="text-[#8B9BB4] font-mono text-xs mb-3">
+                  {completed} / {total} champions
+                </p>
+
+                <div className="w-full bg-accent rounded-full h-2 overflow-hidden">
+                  <div
+                    className="bg-brass h-2 rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-white/[0.07] pt-5">
+                <h2 className="text-xs uppercase tracking-wider text-[#8B9BB4] font-semibold mb-3">
+                  Filter by Role
+                </h2>
+
+                <div className="flex flex-col gap-2">
+                  {Object.entries(roleStats).map(([role, stats]) => {
+                    const pct = (stats.completed / stats.total) * 100;
+                    const isSelected = selectedRoles.includes(role);
+
+                    return (
+                      <button
+                        type="button"
+                        key={role}
+                        className={`text-left w-full p-2.5 rounded-lg transition-colors duration-150 border ${
+                          isSelected
+                            ? "bg-accent border-ice/50 text-[#EDF2F7]"
+                            : "bg-primary/40 hover:bg-accent/60 border-white/[0.05] text-[#8B9BB4]"
+                        }`}
+                        onClick={() => {
+                          setSelectedRoles((prev) =>
+                            prev.includes(role)
+                              ? prev.filter((r) => r !== role)
+                              : [...prev, role]
+                          );
+                        }}
+                      >
+                        <div className="flex justify-between items-center mb-1.5">
+                          <span className="font-medium text-xs text-[#EDF2F7]">{role}</span>
+                          <span className="font-mono text-[11px] text-[#8B9BB4]">
+                            {stats.completed}/{stats.total}
+                          </span>
+                        </div>
+
+                        <div className="w-full bg-primary rounded-full h-1 overflow-hidden">
+                          <div
+                            className="bg-ice h-1 rounded-full transition-all duration-500 ease-out"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
+          </aside>
+
+          <div className="flex-1">
+            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] p-5">
+              <div className="relative mb-5">
+                <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B9BB4] text-xs" />
+                <input
+                  type="text"
+                  placeholder="Filter champions by name…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 bg-primary/70 border border-white/10 rounded-lg text-[#EDF2F7] placeholder-[#8B9BB4] focus:outline-none focus:border-ice transition-colors duration-150 text-sm"
+                />
+              </div>
 
           {/* Champion Grid */}
           <div className="overflow-y-auto custom-scrollbar" style={{ maxHeight: 'calc(100vh - 280px)' }}>
@@ -190,7 +199,7 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                     }}
                     onClick={() => toggleChampion(champ)}
                   >
-                    <div className="relative overflow-hidden rounded-lg border-2 border-[#2a2a3a] group-hover:border-orange-400 transition-colors duration-200">
+                    <div className="relative overflow-hidden rounded-lg border-2 border-white/[0.07] group-hover:border-orange-400 transition-colors duration-200">
                       <img 
                         src={champ.image} 
                         alt={champ.name} 

@@ -277,7 +277,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
 
   const winrateColor = (wr) =>
     wr >= 0.55 ? 'text-emerald-400' :
-    wr >= 0.50 ? 'text-[#e2b714]' :
+    wr >= 0.50 ? 'text-brass' :
     'text-rose-400';
 
   const deltaColor = (d) =>
@@ -293,13 +293,13 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
 
   return (
     <div
-      className="ml-16 min-h-screen bg-[#0d0f13] text-[#e6e8ec] flex flex-col"
+      className="min-h-screen bg-primary text-[#EDF2F7] flex flex-col"
       style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
     >
       {/* Top editorial header */}
-      <header className="border-b border-white/8 px-6 py-5 md:px-10 md:py-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between bg-[#101319]">
+      <header className="border-b border-white/8 px-6 py-5 md:px-10 md:py-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between bg-secondary">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#e2b714] font-semibold mb-1">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-brass font-semibold mb-1">
             Matchup &amp; Build Query
           </p>
           <h1
@@ -323,7 +323,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
       {/* Asymmetric two-column workbench */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr]">
         {/* Left Rail: Query Builder */}
-        <aside className="border-b lg:border-b-0 lg:border-r border-white/8 bg-[#12151c] p-6 flex flex-col gap-7">
+        <aside className="border-b lg:border-b-0 lg:border-r border-white/8 bg-secondary p-6 flex flex-col gap-7">
           <div>
             <div className="flex items-center justify-between mb-3">
               <h2
@@ -346,12 +346,12 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
             <div className="flex flex-col gap-2">
               {filters.map(filter => (
                 <div key={filter.id} className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0 bg-[#181c24] border border-white/10 rounded px-3 py-2 flex items-center gap-2.5">
+                  <div className="flex-1 min-w-0 bg-accent border border-white/10 rounded px-3 py-2 flex items-center gap-2.5">
                     {filter.image && (
                       <img src={filter.image} alt={filter.label} className="w-5 h-5 rounded-sm shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#e2b714] leading-none mb-0.5">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-brass leading-none mb-0.5">
                         {filter.type}
                       </span>
                       <span className="block text-sm text-zinc-100 truncate">
@@ -364,14 +364,14 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                     className={`px-2.5 py-2 text-xs font-medium rounded border transition-colors cursor-pointer shrink-0 ${
                       filter.exclude
                         ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                        : 'bg-[#1a1e28] text-zinc-400 border-white/10 hover:text-zinc-200'
+                        : 'bg-accent text-zinc-400 border-white/10 hover:text-zinc-200'
                     }`}
                   >
                     {filter.exclude ? 'Excluded' : 'Exclude'}
                   </button>
                   <button
                     onClick={() => removeFilter(filter.id)}
-                    className="px-2.5 py-2 text-sm leading-none text-zinc-500 hover:text-rose-400 bg-[#1a1e28] border border-white/10 rounded transition-colors cursor-pointer shrink-0"
+                    className="px-2.5 py-2 text-sm leading-none text-zinc-500 hover:text-rose-400 bg-accent border border-white/10 rounded transition-colors cursor-pointer shrink-0"
                     aria-label={`Remove ${filter.type} filter`}
                   >
                     ×
@@ -392,7 +392,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                   onBlur={() => setTimeout(() => setNewFilterOpen(false), 200)}
                   onKeyDown={handleNewFilterKeyDown}
                   placeholder="Type a champion, item, or augment..."
-                  className="flex-1 min-w-0 px-3 py-2 text-sm bg-[#0f1218] text-white border border-white/10 rounded focus:outline-none focus:border-[#e2b714] transition-colors placeholder:text-zinc-600"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass transition-colors placeholder:text-zinc-600"
                 />
                 <button
                   type="button"
@@ -400,7 +400,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                   className={`px-2.5 py-2 text-xs font-medium rounded border transition-colors cursor-pointer shrink-0 ${
                     newFilterExclude
                       ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                      : 'bg-[#1a1e28] text-zinc-400 border-white/10 hover:text-zinc-200'
+                      : 'bg-accent text-zinc-400 border-white/10 hover:text-zinc-200'
                   }`}
                 >
                   {newFilterExclude ? 'Excluding' : 'Exclude'}
@@ -412,7 +412,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                   const hasMatches = matchedChamps.length > 0 || matchedItems.length > 0 || matchedAugments.length > 0;
 
                   return (
-                    <div className="absolute top-full left-0 right-0 bg-[#181c24] border border-white/15 rounded mt-1 max-h-64 overflow-y-auto z-20">
+                    <div className="absolute top-full left-0 right-0 bg-accent border border-white/15 rounded mt-1 max-h-64 overflow-y-auto z-20">
                       {matchedChamps.map(([id, champ]) => (
                         <div
                           key={`champ-${id}`}
@@ -486,7 +486,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               min="0"
               value={minGames}
               onChange={(e) => setMinGames(Number(e.target.value))}
-              className="w-24 px-2.5 py-1.5 text-sm font-mono tabular-nums bg-[#0f1218] text-white border border-white/10 rounded focus:outline-none focus:border-[#e2b714] text-right"
+              className="w-24 px-2.5 py-1.5 text-sm font-mono tabular-nums bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass text-right"
             />
           </div>
         </aside>
@@ -499,7 +499,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               onClick={() => setActiveTab('champions')}
               className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
                 activeTab === 'champions'
-                  ? 'border-[#e2b714] text-white'
+                  ? 'border-brass text-white'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -510,7 +510,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               disabled={!canViewItems}
               className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                 activeTab === 'items'
-                  ? 'border-[#e2b714] text-white'
+                  ? 'border-brass text-white'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -521,7 +521,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               disabled={!singleChampSelected}
               className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                 activeTab === 'augments'
-                  ? 'border-[#e2b714] text-white'
+                  ? 'border-brass text-white'
                   : 'border-transparent text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -531,11 +531,11 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
 
           {loading ? (
             <div className="flex items-center gap-3 py-16 text-sm text-zinc-400">
-              <div className="w-4 h-4 border-2 border-white/15 border-t-[#e2b714] rounded-full animate-spin" />
+              <div className="w-4 h-4 border-2 border-white/15 border-t-brass rounded-full animate-spin" />
               <span>Running query...</span>
             </div>
           ) : activeRows.length === 0 ? (
-            <div className="border border-white/8 bg-[#12151c] rounded p-10 text-center">
+            <div className="border border-white/8 bg-secondary rounded p-10 text-center">
               <p className="text-sm font-medium text-zinc-300">
                 {!hasAnyFilter
                   ? 'No active filters'
@@ -552,10 +552,10 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               </p>
             </div>
           ) : (
-            <div className="border border-white/8 rounded overflow-hidden bg-[#12151c]">
+            <div className="border border-white/8 rounded overflow-hidden bg-secondary">
               <table className="w-full border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-white/8 bg-[#161a22] text-left text-[11px] uppercase tracking-wider text-zinc-400">
+                  <tr className="border-b border-white/8 bg-secondary text-left text-[11px] uppercase tracking-wider text-zinc-400">
                     <th className="py-3 px-4 font-semibold">
                       {activeTab === 'champions' ? 'Champion' : activeTab === 'items' ? 'Item' : 'Augment'}
                     </th>

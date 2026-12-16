@@ -155,7 +155,7 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
                 placeholder="Search augments..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm bg-[#1a1a2e] text-white rounded-lg border border-[#34344a] focus:border-blue-500 focus:outline-none transition-colors duration-150 placeholder-gray-500"
+                className="w-full px-3.5 py-2 text-sm bg-secondary text-white rounded-lg border border-[#34344a] focus:border-blue-500 focus:outline-none transition-colors duration-150 placeholder-gray-500"
               />
               {searchTerm && (
                 <button
