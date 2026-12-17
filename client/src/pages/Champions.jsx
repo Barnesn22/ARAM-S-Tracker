@@ -157,10 +157,6 @@ export default function ChampionsPage({ champions }) {
     );
   }
 
-  const sTierCount = sortedData.filter((c) => c.tier === "S").length;
-  const aTierCount = sortedData.filter((c) => c.tier === "A").length;
-  const topChamp = [...sortedData].sort((a, b) => b.winrate - a.winrate)[0];
-
   return (
     <div className="p-6 lg:p-8 min-h-screen">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -172,25 +168,6 @@ export default function ChampionsPage({ champions }) {
             <h1 className="text-3xl font-bold text-[#EDF2F7] font-header tracking-tight">
               Champion Tier List
             </h1>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs font-mono">
-            <div className="px-3 py-2 rounded-lg bg-secondary border border-white/[0.07]">
-              <span className="text-[#8B9BB4] block text-[10px] uppercase">S-Tier</span>
-              <span className="text-brass font-bold text-sm">{sTierCount}</span>
-            </div>
-            <div className="px-3 py-2 rounded-lg bg-secondary border border-white/[0.07]">
-              <span className="text-[#8B9BB4] block text-[10px] uppercase">A-Tier</span>
-              <span className="text-ice font-bold text-sm">{aTierCount}</span>
-            </div>
-            {topChamp && (
-              <div className="px-3 py-2 rounded-lg bg-secondary border border-white/[0.07]">
-                <span className="text-[#8B9BB4] block text-[10px] uppercase">Top WR</span>
-                <span className="text-[#EDF2F7] font-bold text-sm">
-                  {topChamp.name} {(topChamp.winrate * 100).toFixed(1)}%
-                </span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -246,16 +223,11 @@ export default function ChampionsPage({ champions }) {
                     {/* Champ */}
                     <td className={`p-3 ${getCellClass("name")}`}>
                       <div className="flex items-center gap-3">
-                        <div className="relative">
-                          <img
-                            src={champ.image}
-                            alt={champ.name}
-                            className="w-12 h-12 rounded-lg border-2 border-white/[0.07]"
-                          />
-                          <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full ${tierBgColor(champ.tier)} border border-[#1a1a2e] flex items-center justify-center`}>
-                            <span className="text-xs font-bold text-white">{champ.tier}</span>
-                          </div>
-                        </div>
+                        <img
+                          src={champ.image}
+                          alt={champ.name}
+                          className="w-12 h-12 rounded-lg border-2 border-white/[0.07]"
+                        />
                         <div className="flex flex-col">
                           <span className="font-semibold text-white">{champ.name}</span>
                           <span className="text-xs text-gray-400">#{index + 1}</span>
@@ -288,9 +260,9 @@ export default function ChampionsPage({ champions }) {
 
                     {/* Tier */}
                     <td className={`p-3 text-center ${getCellClass("tier")}`}>
-                      <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg font-bold text-sm ${tierBgColor(champ.tier)} text-white`}>
+                      <span className={`font-bold text-sm ${tierColor(champ.tier)}`}>
                         {champ.tier}
-                      </div>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -316,22 +288,6 @@ function tierColor(tier) {
       return "text-ice";
     default:
       return "text-gray-400";
-  }
-}
-
-// 🎨 Tier background colors
-function tierBgColor(tier) {
-  switch (tier) {
-    case "S":
-      return "bg-gradient-to-br from-red-500 to-red-600";
-    case "A":
-      return "bg-gradient-to-br from-orange-500 to-orange-600";
-    case "B":
-      return "bg-gradient-to-br from-yellow-500 to-yellow-600";
-    case "C":
-      return "bg-gradient-to-br from-blue-500 to-blue-600";
-    default:
-      return "bg-gradient-to-br from-gray-500 to-gray-600";
   }
 }
 

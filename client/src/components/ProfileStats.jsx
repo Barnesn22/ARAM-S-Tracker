@@ -216,36 +216,6 @@ const ProfileStats = React.memo(({
             </div>
           )}
         </div>
-
-        {/* Per-Game Averages */}
-        {detailed && (
-          <div className="grid grid-cols-2 gap-2 pt-3 text-xs">
-            <div className="bg-primary/60 border border-accent/60 rounded-md p-2.5">
-              <div className="text-[11px] uppercase tracking-wider text-gray-400">Avg Damage</div>
-              <div className="text-sm font-mono font-semibold tabular-nums text-white mt-0.5">
-                {formatNumber(detailed.avgDamageDealt)}
-              </div>
-            </div>
-            <div className="bg-primary/60 border border-accent/60 rounded-md p-2.5">
-              <div className="text-[11px] uppercase tracking-wider text-gray-400">Avg Taken</div>
-              <div className="text-sm font-mono font-semibold tabular-nums text-white mt-0.5">
-                {formatNumber(detailed.avgDamageTaken)}
-              </div>
-            </div>
-            <div className="bg-primary/60 border border-accent/60 rounded-md p-2.5">
-              <div className="text-[11px] uppercase tracking-wider text-gray-400">Avg Gold</div>
-              <div className="text-sm font-mono font-semibold tabular-nums text-amber-300 mt-0.5">
-                {formatNumber(detailed.avgGold)}
-              </div>
-            </div>
-            <div className="bg-primary/60 border border-accent/60 rounded-md p-2.5">
-              <div className="text-[11px] uppercase tracking-wider text-gray-400">Avg Healing</div>
-              <div className="text-sm font-mono font-semibold tabular-nums text-emerald-400 mt-0.5">
-                {formatNumber(detailed.avgHeal)}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Most Played Champions Card */}

@@ -71,22 +71,23 @@ const ProfilePage = ({ champByKey }) => {
 
   const handleUpdate = useCallback(async () => {
     console.log("searching")
-    if (!gameName || !tagLine || !currentPuuid) return;
+    if (!gameName || !currentPuuid) return;
+    const effectiveTagLine = tagLine || "NA1";
 
     setIsUpdating(true);
     setError("");
 
     try {
         if (window.electronAPI?.fetchMatchHistory) {
-          console.log("Fetching latest matches via LCU for:", `${gameName}#${tagLine}`);
+          console.log("Fetching latest matches via LCU for:", `${gameName}#${effectiveTagLine}`);
           const lcuMatches = await window.electronAPI.fetchMatchHistory(currentPuuid, 100);
           if (window.electronAPI?.db?.ingestLcuMatches) {
             const ingestResult = await window.electronAPI.db.ingestLcuMatches(lcuMatches);
             console.log("Parquet ingestion result:", ingestResult);
           }
         } else if (!isStatic()) {
-          console.log("Starting ingestion for:", `${gameName}#${tagLine}`);
-          const ingestionResult = await apiClient.ingestSummonerData(gameName, tagLine);
+          console.log("Starting ingestion for:", `${gameName}#${effectiveTagLine}`);
+          const ingestionResult = await apiClient.ingestSummonerData(gameName, effectiveTagLine);
           console.log("Ingestion result:", ingestionResult);
         }
 

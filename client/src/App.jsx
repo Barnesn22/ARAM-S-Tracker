@@ -222,82 +222,88 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
   ];
 
   return (
-    <header className="header-bar h-14 shrink-0 bg-secondary/90 backdrop-blur-md text-[#EDF2F7] flex items-center justify-between px-4 lg:px-6 [-webkit-app-region:drag] border-b border-white/[0.07] z-30">
-      <div className="flex items-center gap-6 [-webkit-app-region:no-drag]">
-        <Link to={__STATIC__ ? "/data-explorer" : "/"} className="flex items-center gap-2.5 group">
-          <span className="w-2 h-2 rounded-full bg-ice shadow-[0_0_8px_rgba(86,194,240,0.8)]" />
-          <span className="font-header font-bold tracking-tight text-base text-[#EDF2F7] group-hover:text-ice transition-colors">
-            Bridge Buddy
-          </span>
-        </Link>
+    <header className="header-bar shrink-0 flex-col gap-2 bg-secondary/90 backdrop-blur-md text-[#EDF2F7] [-webkit-app-region:drag] border-b border-white/[0.07] z-30">
+      {/* Row 1: brand + nav + update + window controls */}
+      <div className="w-full h-10 flex items-center justify-between px-2 lg:px-4">
+        <div className="flex items-center gap-6 [-webkit-app-region:no-drag]">
+          <Link to={__STATIC__ ? "/data-explorer" : "/"} className="flex items-center gap-2.5 group">
+            <span className="w-2 h-2 rounded-full bg-ice shadow-[0_0_8px_rgba(86,194,240,0.8)]" />
+            <span className="font-header font-bold tracking-tight text-base text-[#EDF2F7] group-hover:text-ice transition-colors">
+              Bridge Buddy
+            </span>
+          </Link>
 
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
-          {navItems.map((item) => {
-            const isActive =
-              item.to === "/"
-                ? location.pathname === "/"
-                : location.pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`relative flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-header font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ice ${
-                  isActive
-                    ? "bg-accent text-[#EDF2F7]"
-                    : "text-[#8B9BB4] hover:text-[#EDF2F7] hover:bg-accent/50"
-                }`}
-              >
-                <i className={`${item.icon} ${isActive ? "text-ice" : "text-[#8B9BB4]"}`} />
-                <span>{item.label}</span>
-                {isActive && (
-                  <span className="absolute inset-x-2 -bottom-[11px] h-[2px] bg-ice rounded-full" />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="flex items-center gap-3 [-webkit-app-region:no-drag]">
-        {updateAvailable && (
-          <button
-            onClick={downloadUpdate}
-            className="px-3 py-1.5 bg-brass/20 text-brass border border-brass/40 hover:bg-brass/30 rounded-md text-xs font-semibold transition-colors"
-            title="Update available! Click to download"
-          >
-            {downloadProgress !== null ? `${Math.round(downloadProgress)}%` : "Update"}
-          </button>
-        )}
-
-        <div className="w-56 lg:w-72">
-          <ChampionSearch champions={champions} />
+          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+            {navItems.map((item) => {
+              const isActive =
+                item.to === "/"
+                  ? location.pathname === "/"
+                  : location.pathname.startsWith(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`relative flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-header font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ice ${
+                    isActive
+                      ? "bg-accent text-[#EDF2F7]"
+                      : "text-[#8B9BB4] hover:text-[#EDF2F7] hover:bg-accent/50"
+                  }`}
+                >
+                  <i className={`${item.icon} ${isActive ? "text-ice" : "text-[#8B9BB4]"}`} />
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span className="absolute inset-x-2 -bottom-[7px] h-[2px] bg-ice rounded-full" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {window.electronAPI && (
-          <div className="flex items-center gap-1 pl-2 border-l border-white/[0.07]">
+        <div className="flex items-center gap-3 [-webkit-app-region:no-drag]">
+          {updateAvailable && (
             <button
-              onClick={() => window.electronAPI.minimize()}
-              aria-label="Minimize window"
-              className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
+              onClick={downloadUpdate}
+              className="px-3 py-1.5 bg-brass/20 text-brass border border-brass/40 hover:bg-brass/30 rounded-md text-xs font-semibold transition-colors"
+              title="Update available! Click to download"
             >
-              <i className="fa-solid fa-window-minimize" />
+              {downloadProgress !== null ? `${Math.round(downloadProgress)}%` : "Update"}
             </button>
-            <button
-              onClick={() => window.electronAPI.maximize()}
-              aria-label="Maximize window"
-              className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
-            >
-              <i className="fa-regular fa-window-maximize" />
-            </button>
-            <button
-              onClick={() => window.electronAPI.close()}
-              aria-label="Close window"
-              className="w-7 h-7 rounded hover:bg-red-500/80 transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-white"
-            >
-              <i className="fa-solid fa-x" />
-            </button>
-          </div>
-        )}
+          )}
+
+          {window.electronAPI && (
+            <div className="flex items-center gap-1 pl-2 border-l border-white/[0.07]">
+              <button
+                onClick={() => window.electronAPI.minimize()}
+                aria-label="Minimize window"
+                className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
+              >
+                <i className="fa-solid fa-window-minimize" />
+              </button>
+              <button
+                onClick={() => window.electronAPI.maximize()}
+                aria-label="Maximize window"
+                className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
+              >
+                <i className="fa-regular fa-window-maximize" />
+              </button>
+              <button
+                onClick={() => window.electronAPI.close()}
+                aria-label="Close window"
+                className="w-7 h-7 rounded hover:bg-red-500/80 transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-white"
+              >
+                <i className="fa-solid fa-x" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Row 2: champion search */}
+      <div className="w-full flex justify-center px-2 lg:px-4 pb-1 [-webkit-app-region:no-drag]">
+        <div className="w-full max-w-xl">
+          <ChampionSearch champions={champions} />
+        </div>
       </div>
     </header>
   );
