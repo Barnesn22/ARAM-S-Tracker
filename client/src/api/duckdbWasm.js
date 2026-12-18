@@ -148,10 +148,15 @@ export async function searchSummoners(searchTerm, limit = 5) {
   return arrowToObjects(result);
 }
 
-/** Start loading the profile lookup index without blocking the UI. */
+/** Start loading all tables used for profile history without blocking the UI. */
 export async function preloadProfileLookup() {
   await getDuckDB();
-  return ensureTableRegistered('summoners', 'summoners');
+  const loaded = await Promise.all([
+    ensureTableRegistered('summoners', 'summoners'),
+    ensureTableRegistered('matches', 'matches'),
+    ensureTableRegistered('participants', 'participants'),
+  ]);
+  return loaded.every(Boolean);
 }
 
 export async function getDuckDB() {
