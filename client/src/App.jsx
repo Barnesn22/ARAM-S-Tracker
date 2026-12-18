@@ -234,7 +234,7 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
       : []),
     { to: "/profile", label: "Profile", icon: "fa-regular fa-circle-user" },
     { to: "/data-explorer", label: "Data Explorer", icon: "fa-regular fa-compass" },
-    { to: "/champions", label: "Champions", icon: "fa-solid fa-list-ol" },
+    { to: "/", label: "Champions", icon: "fa-solid fa-list-ol" },
   ];
 
   return (
@@ -253,7 +253,7 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
             {navItems.map((item) => {
               const isActive =
                 item.to === "/"
-                  ? location.pathname === "/"
+                  ? location.pathname === "/" || location.pathname === "/champions"
                   : location.pathname.startsWith(item.to);
               return (
                 <Link

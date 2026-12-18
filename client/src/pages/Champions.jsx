@@ -6,28 +6,29 @@ export default function ChampionsPage({ champions }) {
   const navigate = useNavigate();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState([]);
   const [sortKey, setSortKey] = useState("score");
   const [sortDirection, setSortDirection] = useState("desc");
 
   useEffect(() => {
-    fetchStats();
+    let cancelled = false;
+    getChampionStats()
+      .then((rows) => {
+        if (!cancelled) setStats(rows || []);
+      })
+      .catch((error) => {
+        if (!cancelled) console.error(error);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
-  async function fetchStats() {
-    setLoading(true);
-
-    try {
-      const data = await getChampionStats();
-      console.log(data);
-      
-      if (!data || data.length === 0) {
-        console.error('No champion stats data available');
-        setLoading(false);
-        return;
-      }
-
+  useEffect(() => {
+    if (!stats.length || !champions.length) return;
       // Process the data and set state
-      const processedData = data.map(d => ({
+      const processedData = stats.map(d => ({
         ...d,
         winrate: parseFloat(d.winrate),
         playrate: parseFloat(d.playrate)
@@ -79,14 +80,7 @@ export default function ChampionsPage({ champions }) {
       });
 
       setData(enriched);
-      setLoading(false);
-
-    } catch (error) {
-      console.error(error);
-      setLoading(false);
-      return;
-    }
-  }
+  }, [stats, champions]);
 
   const sortedData = [...data].sort((a, b) => {
     let valA = a[sortKey];
