@@ -210,6 +210,21 @@ export async function getSummonerMatches(puuid) {
   }
 }
 
+export async function searchSummoners(query) {
+  if (isElectron()) return window.electronAPI.db.searchSummoners(query);
+  if (isStatic()) {
+    const wasm = await getWasm();
+    return wasm.searchSummoners(query);
+  }
+  try {
+    return await apiClient.searchSummoners(query);
+  } catch (err) {
+    console.warn('Summoner search API failed, falling back to DuckDB-Wasm:', err);
+    const wasm = await getWasm();
+    return wasm.searchSummoners(query);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Data Explorer queries
 // ---------------------------------------------------------------------------

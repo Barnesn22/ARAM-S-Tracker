@@ -45,6 +45,10 @@ class ApiClient {
     return this.request(`/api/summoners/${puuid}`);
   }
 
+  async searchSummoners(query) {
+    return this.request(`/api/summoners/search?q=${encodeURIComponent(query)}`);
+  }
+
   async getSummonerGames(puuid) {
     return this.request(`/api/summoners/${puuid}/games`);
   }

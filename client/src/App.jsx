@@ -300,7 +300,7 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
       </div>
 
       {/* Row 2: champion search */}
-      <div className="w-full flex justify-center px-2 lg:px-4 pb-1 [-webkit-app-region:no-drag]">
+      <div className="w-full flex justify-center py-2 px-2 lg:px-4 bg-primary/80 [-webkit-app-region:no-drag]">
         <div className="w-full max-w-xl">
           <ChampionSearch champions={champions} />
         </div>

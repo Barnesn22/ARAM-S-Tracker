@@ -76,14 +76,14 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
   });
 
   return (
-    <div className="min-h-full bg-primary p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+    <div className="h-full min-h-0 bg-primary p-3 lg:p-4">
+      <div className="max-w-7xl h-full min-h-0 mx-auto flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/[0.07] pb-3 shrink-0">
           <div>
             <p className="text-[11px] uppercase tracking-[0.18em] text-brass font-semibold mb-1">
               Challenge Progress
             </p>
-            <h1 className="text-3xl font-bold text-[#EDF2F7] font-header tracking-tight">
+            <h1 className="text-2xl font-bold text-[#EDF2F7] font-header tracking-tight">
               ARAM S-Rank Tracker
             </h1>
           </div>
@@ -98,9 +98,9 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
           </button>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-6">
+        <div className="flex flex-1 min-h-0 flex-col lg:flex-row gap-4">
           <aside className="w-full lg:w-72 shrink-0">
-            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] p-5 space-y-6">
+            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] p-3 space-y-4">
               <div>
                 <div className="flex justify-between items-baseline mb-1.5">
                   <span className="text-xs uppercase tracking-wider text-[#8B9BB4] font-semibold">
@@ -110,7 +110,7 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                     {percent.toFixed(1)}%
                   </span>
                 </div>
-                <p className="text-[#8B9BB4] font-mono text-xs mb-3">
+                <p className="text-[#8B9BB4] font-mono text-xs mb-2">
                   {completed} / {total} champions
                 </p>
 
@@ -122,12 +122,12 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                 </div>
               </div>
 
-              <div className="border-t border-white/[0.07] pt-5">
-                <h2 className="text-xs uppercase tracking-wider text-[#8B9BB4] font-semibold mb-3">
+              <div className="border-t border-white/[0.07] pt-3">
+                <h2 className="text-xs uppercase tracking-wider text-[#8B9BB4] font-semibold mb-2">
                   Filter by Role
                 </h2>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-1.5">
                   {Object.entries(roleStats).map(([role, stats]) => {
                     const pct = (stats.completed / stats.total) * 100;
                     const isSelected = selectedRoles.includes(role);
@@ -136,7 +136,7 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                       <button
                         type="button"
                         key={role}
-                        className={`text-left w-full p-2.5 rounded-lg transition-colors duration-150 border ${
+                        className={`text-left w-full p-2 rounded-lg transition-colors duration-150 border ${
                           isSelected
                             ? "bg-accent border-ice/50 text-[#EDF2F7]"
                             : "bg-primary/40 hover:bg-accent/60 border-white/[0.05] text-[#8B9BB4]"
@@ -149,7 +149,7 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                           );
                         }}
                       >
-                        <div className="flex justify-between items-center mb-1.5">
+                        <div className="flex justify-between items-center mb-1">
                           <span className="font-medium text-xs text-[#EDF2F7]">{role}</span>
                           <span className="font-mono text-[11px] text-[#8B9BB4]">
                             {stats.completed}/{stats.total}
@@ -170,9 +170,9 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
             </div>
           </aside>
 
-          <div className="flex-1">
-            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] p-5">
-              <div className="relative mb-5">
+          <div className="flex-1 min-h-0">
+            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] p-3 h-full min-h-0 flex flex-col">
+              <div className="relative mb-3 shrink-0">
                 <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8B9BB4] text-xs" />
                 <input
                   type="text"
@@ -184,8 +184,8 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
               </div>
 
           {/* Champion Grid */}
-          <div className="overflow-y-auto custom-scrollbar" style={{ maxHeight: 'calc(100vh - 280px)' }}>
-            <div className="grid grid-cols-7 gap-3">
+          <div className="overflow-y-auto custom-scrollbar min-h-0 flex-1">
+            <div className="grid grid-cols-7 gap-2">
               {filteredChamps.map((champ) => {
                 const isCompleted = completedChamps[champ.id] === true;
 
@@ -217,7 +217,7 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                         </div>
                       )}
                     </div>
-                    <p className="text-xs mt-2 text-white font-medium group-hover:text-orange-400 transition-colors duration-200 font-primary">
+                    <p className="text-[11px] mt-1 text-white font-medium group-hover:text-orange-400 transition-colors duration-200 font-primary">
                       {champ.name}
                     </p>
                   </div>

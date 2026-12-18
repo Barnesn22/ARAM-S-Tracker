@@ -14,7 +14,7 @@ export default function InGame({
 }) {
   if (!player || !player.championId) {
     return (
-      <div className="flex h-screen items-center justify-center text-gray-400 text-sm">
+      <div className="flex h-full items-center justify-center text-[#8B9BB4] text-sm">
         Waiting for live game data...
       </div>
     );
@@ -24,16 +24,17 @@ export default function InGame({
   const winrate = getWinrate(player.championId, winrates) || 0;
 
   return (
-    <div className="flex h-screen text-[#f0f0f0] overflow-hidden">
+    <div className="flex min-h-full flex-col text-[#EDF2F7] bg-primary lg:h-full lg:flex-row lg:overflow-hidden">
 
       {/* LEFT TEAM */}
-      <div className="hidden lg:flex lg:flex-col lg:gap-3 lg:p-6 lg:justify-center lg:w-[22%]">
-        <div className="pb-2.5 mb-1 border-b border-blue-500/35">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+      <div className="flex flex-col gap-2 p-3 lg:justify-center lg:w-[24%] lg:border-r lg:border-white/[0.07] lg:p-4">
+        <div className="flex items-baseline justify-between pb-2.5 mb-1 border-b border-ice/30">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ice">
             Team Blue
           </h3>
+          <span className="font-mono text-[10px] text-[#8B9BB4]">{teamOne.length} players</span>
         </div>
-        <div className="flex flex-col gap-2.5">
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-col lg:gap-2.5">
           {teamOne.map((participant) => (
             <div key={participant.championId}>
               <TeamChampCard 
@@ -48,7 +49,7 @@ export default function InGame({
       </div>
 
       {/* CENTER */}
-      <div className="flex-1 flex flex-col items-center justify-center p-4 lg:p-6 min-w-0">
+      <div className="order-first flex min-w-0 flex-col items-center justify-center p-3 lg:order-none lg:flex-1 lg:p-5">
         <div className="w-full h-full flex items-center">
           <CenterChampView 
             champ={playerChamp}
@@ -60,13 +61,14 @@ export default function InGame({
       </div>
 
       {/* RIGHT TEAM */}
-      <div className="hidden lg:flex lg:flex-col lg:gap-3 lg:p-6 lg:justify-center lg:w-[22%]">
-        <div className="pb-2.5 mb-1 border-b border-red-500/35 text-right">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-red-400">
+      <div className="flex flex-col gap-2 p-3 lg:justify-center lg:w-[24%] lg:border-l lg:border-white/[0.07] lg:p-4">
+        <div className="flex items-baseline justify-between pb-2.5 mb-1 border-b border-brass/30 text-right">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-brass">
             Team Red
           </h3>
+          <span className="font-mono text-[10px] text-[#8B9BB4]">{teamTwo.length} players</span>
         </div>
-        <div className="flex flex-col gap-2.5">
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-col lg:gap-2.5">
           {teamTwo.map((participant) => (
             <div key={participant.championId}>
               <TeamChampCard 

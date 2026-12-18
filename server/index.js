@@ -18,6 +18,7 @@ const {
   queryDistinctChampions,
   queryDistinctItems,
   queryDistinctAugments,
+  searchSummoners,
 } = require('./duckdb_reader');
 
 const app = express();
@@ -146,6 +147,14 @@ app.get('/api/matches/:match_id/participants-with-items', async (req, res) => {
 // ==================================================================
 // Summoners & Ingestion
 // ==================================================================
+app.get('/api/summoners/search', async (req, res) => {
+  try {
+    res.json(await searchSummoners(req.query.q));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/summoners/:puuid', async (req, res) => {
   try {
     const store = await getStore();
@@ -310,7 +319,7 @@ app.get('/api/stats/champions/:champ_id/augments', async (req, res) => {
       patch: req.query.patch,
       minGames: Number(req.query.minGames || 10),
     });
-    res.json(rows.map(e => ({ augment_id: e.augment_id, games_played: e.games, winrate: e.winrate })));
+    res.json(rows.map(e => ({ augment_id: e.augment_id, games_played: e.games, winrate: e.winrate, playrate: e.playrate })));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

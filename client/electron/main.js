@@ -217,6 +217,7 @@ ipcMain.handle('db:champion-augment-stats', (_e, champId, opts) => db.getChampio
 ipcMain.handle('db:champion-synergies',     (_e, champId, opts) => db.getChampionSynergies(champId, opts));
 ipcMain.handle('db:champion-counters',      (_e, champId, opts) => db.getChampionCounters(champId, opts));
 ipcMain.handle('db:summoner-rows', (_e, puuid) => db.getSummonerRows(puuid));
+ipcMain.handle('db:search-summoners', (_e, query) => db.searchSummoners(query));
 ipcMain.handle('db:champions',             () => db.getChampions());
 ipcMain.handle('db:items',                 () => db.getItems());
 ipcMain.handle('db:augments',              () => db.getAugments());

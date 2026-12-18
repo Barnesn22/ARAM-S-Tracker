@@ -5,8 +5,10 @@ import ChampionFilterDropdown from "../components/ChampionFilterDropdown.jsx";
 import apiClient from "../api/client.js";
 import * as db from "../api/db.js";
 import { isStatic } from "../utils/staticMode.js";
+import { useLocation } from "react-router-dom";
 
 const ProfilePage = ({ champByKey }) => {
+  const location = useLocation();
   const [gameName, setGameName] = useState("");
   const [tagLine, setTagLine] = useState("");
   const [profileMatches, setProfileMatches] = useState(null);
@@ -49,6 +51,41 @@ const ProfilePage = ({ champByKey }) => {
         setLoading(false);
     }
     }, [gameName, tagLine]);
+
+  const handleParticipantSelect = useCallback(async (participant) => {
+    if (!participant?.puuid) {
+      setError("This participant does not have a linked account.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setSelectedChampion("");
+    setProfileMatches(null);
+    setProfileStats(null);
+    setCurrentPuuid(participant.puuid);
+    if (participant.summoner_name) setGameName(participant.summoner_name);
+    if (participant.tagline) setTagLine(participant.tagline);
+
+    try {
+      const validMatches = await db.getSummonerMatches(participant.puuid);
+      setProfileMatches(validMatches);
+      if (validMatches.length > 0) {
+        const wins = validMatches.filter((m) => m.player?.win === 1).length;
+        setProfileStats({ winrate: wins / validMatches.length, games_played: validMatches.length });
+      }
+    } catch (err) {
+      console.error("Error loading participant history:", err);
+      setError(err.message || "Failed to fetch participant match history");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const summoner = location.state?.summoner;
+    if (summoner?.puuid) handleParticipantSelect(summoner);
+  }, [location.state, handleParticipantSelect]);
 
   // Filter matches based on selected champion
   const filteredMatches = profileMatches ? profileMatches.filter(match => {
@@ -204,6 +241,7 @@ const ProfilePage = ({ champByKey }) => {
                 <MatchHistory
                   matches={filteredMatches}
                   champByKey={champByKey}
+                  onParticipantSelect={handleParticipantSelect}
                 />
               ) : (
                 <div className="py-10 text-center text-sm text-gray-400">

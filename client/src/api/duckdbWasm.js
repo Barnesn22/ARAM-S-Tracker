@@ -105,6 +105,32 @@ export async function getSummonerRows(puuid) {
   return arrowToObjects(result);
 }
 
+export async function searchSummoners(searchTerm, limit = 5) {
+  const term = String(searchTerm || '').trim();
+  if (term.length < 2) return [];
+
+  const { conn } = await getDuckDB();
+  if (!(await ensureTableRegistered('summoners', 'summoners'))) return [];
+  const safe = term.replace(/'/g, "''").toLowerCase();
+  const safeLimit = Math.max(1, Math.min(Number(limit) || 5, 10));
+  const result = await conn.query(`
+    SELECT puuid, summoner_name, tagline, region
+    FROM summoners
+    WHERE lower(coalesce(summoner_name, '') || '#' || coalesce(tagline, '')) LIKE '%${safe}%'
+       OR lower(coalesce(summoner_name, '')) LIKE '%${safe}%'
+       OR lower(coalesce(tagline, '')) LIKE '%${safe}%'
+    ORDER BY
+      CASE
+        WHEN lower(coalesce(summoner_name, '')) = '${safe}' THEN 0
+        WHEN lower(coalesce(summoner_name, '')) LIKE '${safe}%' THEN 1
+        ELSE 2
+      END,
+      summoner_name
+    LIMIT ${safeLimit}
+  `);
+  return arrowToObjects(result);
+}
+
 export async function getDuckDB() {
   if (_dbPromise) return _dbPromise;
 
@@ -241,15 +267,23 @@ export async function getChampionAugmentStats(champId, { patch, minGames = 10 } 
 
   const extra = patch ? `AND patch = '${patch}'` : '';
   const result = await conn.query(`
-    SELECT augment_id, count(*) AS games, avg(win::INT) AS winrate
-    FROM (
-      SELECT unnest(augments) AS augment_id, win, patch
+    WITH champion_games AS (
+      SELECT count(*) AS total_games
       FROM participants
       WHERE champ_id = ${Number(champId)} ${extra}
+    ), augment_games AS (
+      SELECT augment_id, count(*) AS games, avg(win::INT) AS winrate
+      FROM (
+        SELECT unnest(augments) AS augment_id, win, patch
+        FROM participants
+        WHERE champ_id = ${Number(champId)} ${extra}
+      )
+      WHERE augment_id > 0
+      GROUP BY augment_id
+      HAVING count(*) >= ${minGames}
     )
-    WHERE augment_id > 0
-    GROUP BY augment_id
-    HAVING count(*) >= ${minGames}
+    SELECT augment_games.*, games * 1.0 / NULLIF(total_games, 0) AS playrate
+    FROM augment_games CROSS JOIN champion_games
     ORDER BY games DESC
   `);
   return arrowToObjects(result);

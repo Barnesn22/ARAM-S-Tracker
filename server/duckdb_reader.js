@@ -153,6 +153,27 @@ async function _querySummoners() {
   }
 }
 
+async function searchSummoners(searchTerm, limit = 5) {
+  const term = String(searchTerm || '').trim();
+  if (term.length < 2 || !fs.existsSync(path.join(DATA_DIR, 'summoners.parquet'))) return [];
+
+  return query(`
+    SELECT puuid, summoner_name, tagline, region
+    FROM read_parquet('${SUMMONERS_FILE}')
+    WHERE lower(coalesce(summoner_name, '') || '#' || coalesce(tagline, '')) LIKE '%' || lower($term) || '%'
+       OR lower(coalesce(summoner_name, '')) LIKE '%' || lower($term) || '%'
+       OR lower(coalesce(tagline, '')) LIKE '%' || lower($term) || '%'
+    ORDER BY
+      CASE
+        WHEN lower(coalesce(summoner_name, '')) = lower($term) THEN 0
+        WHEN lower(coalesce(summoner_name, '')) LIKE lower($term) || '%' THEN 1
+        ELSE 2
+      END,
+      summoner_name
+    LIMIT ${Math.max(1, Math.min(Number(limit) || 5, 10))}
+  `, { term });
+}
+
 // ---------------------------------------------------------------------------
 // Named stat queries (called directly by server/index.js routes via getStore) 
 // ---------------------------------------------------------------------------
@@ -226,22 +247,27 @@ async function queryChampionItemStats(champId, { patch, minGames = 20 } = {}) {
 async function queryChampionAugmentStats(champId, { patch, minGames = 10 } = {}) {
   const patchFilter = patch ? `AND patch = '${patch}'` : '';
   const sql = `
-    SELECT
-      augment_id,
-      count(*)      AS games,
-      avg(win::INT) AS winrate
-    FROM (
-      SELECT unnest(augments) AS augment_id, win, patch
+    WITH champion_games AS (
+      SELECT count(*) AS total_games
       FROM read_parquet('${PARTICIPANTS_GLOB}', hive_partitioning = false)
       WHERE champ_id = ${Number(champId)} ${patchFilter}
+    ), augment_games AS (
+      SELECT augment_id, count(*) AS games, avg(win::INT) AS winrate
+      FROM (
+        SELECT unnest(augments) AS augment_id, win, patch
+        FROM read_parquet('${PARTICIPANTS_GLOB}', hive_partitioning = false)
+        WHERE champ_id = ${Number(champId)} ${patchFilter}
+      )
+      WHERE augment_id > 0
+      GROUP BY augment_id
+      HAVING count(*) >= ${minGames}
     )
-    WHERE augment_id > 0
-    GROUP BY augment_id
-    HAVING count(*) >= ${minGames}
+    SELECT augment_games.*, games * 1.0 / NULLIF(total_games, 0) AS playrate
+    FROM augment_games CROSS JOIN champion_games
     ORDER BY games DESC
   `;
   const rows = await query(sql);
-  return rows.map(r => ({ augment_id: Number(r.augment_id), games: Number(r.games), winrate: Number(r.winrate) }));
+  return rows.map(r => ({ augment_id: Number(r.augment_id), games: Number(r.games), winrate: Number(r.winrate), playrate: Number(r.playrate) }));
 }
 
 /** Synergy/counter stats: who else was on the same team (or opposite) as champId. */
@@ -541,4 +567,5 @@ module.exports = {
   queryDistinctChampions,
   queryDistinctItems,
   queryDistinctAugments,
+  searchSummoners,
 };

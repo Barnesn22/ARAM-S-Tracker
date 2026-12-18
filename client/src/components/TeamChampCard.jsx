@@ -12,15 +12,15 @@ function TeamChampCard({
     <div
       className={`flex items-center gap-3 p-2.5 rounded-lg w-full border transition-colors duration-150
         ${isPlayer
-          ? "bg-[#1f2e2b] border-emerald-500/60"
-          : "bg-[#232336] border-[#34344a] hover:bg-[#2a2a40] hover:border-[#464663]"}
+          ? "bg-ice/10 border-ice/50"
+          : "bg-secondary border-white/[0.07] hover:bg-accent hover:border-white/15"}
         ${align === "right" ? "flex-row-reverse text-right" : ""}`}
     >
       <img
         src={champ.image}
         alt={champ.name}
         className={`w-12 h-12 rounded-md object-cover border shrink-0 ${
-          isPlayer ? "border-emerald-500/60" : "border-[#3f3f58]"
+          isPlayer ? "border-ice/50" : "border-white/10"
         }`}
       />
 
@@ -30,7 +30,7 @@ function TeamChampCard({
             {champ.name}
           </span>
           {isPlayer && (
-            <span className="shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span className="shrink-0 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-ice/15 text-ice border border-ice/30">
               You
             </span>
           )}

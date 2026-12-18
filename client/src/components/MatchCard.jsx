@@ -3,7 +3,31 @@ import React from "react";
 import ChampionDisplay from "./ChampionDisplay.jsx";
 import SmallParticipant from "./SmallParticipant.jsx";
 
-const MatchCard = React.memo(({ match, champByKey }) => {
+const calculateParticipantScores = (participants = []) => {
+  if (!participants.length) return new Map();
+
+  const rawScores = participants.map((p) => {
+    const kills = Number(p.kills || 0);
+    const deaths = Number(p.deaths || 0);
+    const assists = Number(p.assists || 0);
+    const damage = Number(p.total_damage_dealt || 0);
+    const taken = Number(p.total_damage_taken || 0);
+    const healing = Number(p.total_heal || 0);
+    const gold = Number(p.gold_earned || 0);
+    const kda = deaths > 0 ? (kills + assists) / deaths : kills + assists;
+    return (Math.min(kda, 10) * 4) + (damage / 1000) + (healing / 2000) + (taken / 4000) + (gold / 1000) + ((p.win === 1 || p.win === true) ? 10 : 0);
+  });
+  const mean = rawScores.reduce((sum, score) => sum + score, 0) / rawScores.length;
+  const variance = rawScores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / rawScores.length;
+  const stdDev = Math.sqrt(variance);
+
+  return new Map(participants.map((p, i) => [
+    p.puuid || `${p.champ_id}-${i}`,
+    Math.max(0, Math.min(100, Math.round(50 + (stdDev ? 15 * (rawScores[i] - mean) / stdDev : 0)))),
+  ]));
+};
+
+const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
   const [expanded, setExpanded] = useState(false);
   const player = match.player;
 
@@ -30,6 +54,16 @@ const MatchCard = React.memo(({ match, champByKey }) => {
     1,
     ...(match.participants || []).map(p => Number(p.total_damage_dealt || 0))
   );
+  const participantScores = calculateParticipantScores(match.participants);
+  const teamMvpKeys = new Set([team1, team2].flatMap((team) => {
+    if (!team.length) return [];
+    const mvp = team.reduce((best, participant) => {
+      const bestScore = participantScores.get(best.puuid || `${best.champ_id}-${match.participants.indexOf(best)}`) ?? 50;
+      const score = participantScores.get(participant.puuid || `${participant.champ_id}-${match.participants.indexOf(participant)}`) ?? 50;
+      return score > bestScore ? participant : best;
+    });
+    return [mvp.puuid || `${mvp.champ_id}-${match.participants.indexOf(mvp)}`];
+  }));
 
   const renderTeamTable = (team, teamLabel) => {
     const isWin = team[0]?.win === 1 || team[0]?.win === true;
@@ -59,7 +93,7 @@ const MatchCard = React.memo(({ match, champByKey }) => {
           <div className="col-span-2 text-center">KDA</div>
           <div className="col-span-3">Damage Dealt</div>
           <div className="col-span-2 text-right">Taken / Heal</div>
-          <div className="col-span-1 text-right">Gold</div>
+          <div className="col-span-1 text-right">Score</div>
         </div>
 
         {/* Participant Rows */}
@@ -75,17 +109,30 @@ const MatchCard = React.memo(({ match, champByKey }) => {
             const heal = Number(p.total_heal || 0);
             const gold = Number(p.gold_earned || 0);
             const isSelf = p.puuid && player.puuid && p.puuid === player.puuid;
+            const participantKey = p.puuid || `${p.champ_id}-${match.participants.indexOf(p)}`;
+            const score = participantScores.get(participantKey) ?? 50;
+            const isTeamMvp = teamMvpKeys.has(participantKey);
 
             return (
               <div
                 key={p.puuid || `${p.champ_id}-${idx}`}
+                role={p.puuid && onParticipantSelect ? "button" : undefined}
+                tabIndex={p.puuid && onParticipantSelect ? 0 : undefined}
+                onClick={() => p.puuid && onParticipantSelect?.(p)}
+                onKeyDown={(event) => {
+                  if (p.puuid && onParticipantSelect && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault();
+                    onParticipantSelect(p);
+                  }
+                }}
                 className={`grid grid-cols-12 gap-2 items-center px-3 py-1.5 text-xs ${
                   isSelf
                     ? isWin
                       ? "bg-blue-500/20"
                       : "bg-red-500/20"
                     : "bg-black/15 hover:bg-white/5"
-                }`}
+                } ${p.puuid && onParticipantSelect ? "cursor-pointer" : ""}`}
+                title={p.puuid && onParticipantSelect ? `View ${p.summoner_name || "player"}'s match history` : undefined}
               >
                 {/* Champion + Name */}
                 <div className="col-span-4 flex items-center gap-2 min-w-0">
@@ -94,14 +141,25 @@ const MatchCard = React.memo(({ match, champByKey }) => {
                     champByKey={champByKey}
                     size={28}
                   />
-                  <span
-                    className={`truncate ${
-                      isSelf ? "font-bold text-white" : "text-gray-200"
-                    }`}
-                    title={p.summoner_name || "Unknown"}
-                  >
-                    {p.summoner_name || "Unknown"}
-                  </span>
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span
+                      className={`truncate ${
+                        isSelf ? "font-bold text-white" : "text-gray-200"
+                      }`}
+                      title={p.summoner_name || "Unknown"}
+                    >
+                      {p.summoner_name || "Unknown"}
+                    </span>
+                    {isTeamMvp && (
+                      <span
+                        className="shrink-0 text-amber-300 text-[10px] leading-none"
+                        title="Team MVP"
+                        aria-label="Team MVP"
+                      >
+                        ★
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* KDA */}
@@ -135,9 +193,9 @@ const MatchCard = React.memo(({ match, champByKey }) => {
                   <div className="text-emerald-400/90">{(heal / 1000).toFixed(1)}k</div>
                 </div>
 
-                {/* Gold */}
-                <div className="col-span-1 text-right text-[11px] text-amber-300 font-medium">
-                  {(gold / 1000).toFixed(1)}k
+                {/* Player score */}
+                <div className={`col-span-1 text-right text-[11px] font-bold font-mono tabular-nums ${score >= 75 ? "text-amber-300" : "text-white"}`} title={`Gold: ${(gold / 1000).toFixed(1)}k`}>
+                  {score}
                 </div>
               </div>
             );
@@ -203,6 +261,9 @@ const MatchCard = React.memo(({ match, champByKey }) => {
             <div className="text-[11px] font-mono tabular-nums text-gray-400 mt-0.5">
               {Number(player.total_damage_dealt || 0).toLocaleString()} dmg
             </div>
+            <div className={`text-[11px] font-mono font-semibold tabular-nums mt-0.5 ${(participantScores.get(player.puuid || `${player.champ_id}-${match.participants.indexOf(player)}`) ?? 50) >= 75 ? "text-amber-300" : "text-white"}`}>
+              Score {participantScores.get(player.puuid || `${player.champ_id}-${match.participants.indexOf(player)}`) ?? 50}
+            </div>
           </div>
         </div>
 
@@ -214,6 +275,7 @@ const MatchCard = React.memo(({ match, champByKey }) => {
                 key={p.puuid}
                 participant={p}
                 champByKey={champByKey}
+                  onParticipantSelect={onParticipantSelect}
               />
             ))}
           </div>
@@ -224,6 +286,7 @@ const MatchCard = React.memo(({ match, champByKey }) => {
                 key={p.puuid}
                 participant={p}
                 champByKey={champByKey}
+                  onParticipantSelect={onParticipantSelect}
               />
             ))}
           </div>
