@@ -51,32 +51,47 @@ export async function fetchManifest() {
     return _manifest;
   } catch (err) {
     console.warn('Could not load remote manifest, falling back to local/empty:', err);
+    // Do not cache failures: a transient GitHub/CDN error should be retried next time.
     return null;
   }
 }
 
+const _tableRegistrationPromises = new Map();
+
 async function ensureTableRegistered(table, viewName) {
   const { db, conn } = await getDuckDB();
-  const manifest = await fetchManifest();
-  const files = manifest?.tables?.[table]?.files;
-  if (!files?.length) return false;
+  const existing = _tableRegistrationPromises.get(viewName);
+  if (existing) return existing;
 
-  const vFiles = [];
-  for (const file of files) {
-    const vName = `${table}_` + file.path.replace(/[^a-zA-Z0-9_.]/g, '_');
-    vFiles.push(vName);
-    if (!_registeredFiles.has(vName)) {
-      await db.registerFileURL(vName, `${LFS_MEDIA_BASE_URL}/${file.path}`,
-        duckdb.DuckDBDataProtocol.HTTP, false);
-      _registeredFiles.add(vName);
+  const registration = (async () => {
+    const manifest = await fetchManifest();
+    const files = manifest?.tables?.[table]?.files;
+    if (!files?.length) return false;
+
+    const vFiles = [];
+    for (const file of files) {
+      const vName = `${table}_` + file.path.replace(/[^a-zA-Z0-9_.]/g, '_');
+      vFiles.push(vName);
+      if (!_registeredFiles.has(vName)) {
+        await db.registerFileURL(vName, `${LFS_MEDIA_BASE_URL}/${file.path}`,
+          duckdb.DuckDBDataProtocol.HTTP, false);
+        _registeredFiles.add(vName);
+      }
     }
+    const list = vFiles.map(f => `'${f}'`).join(', ');
+    await conn.query(`
+      CREATE OR REPLACE VIEW ${viewName} AS
+      SELECT * FROM read_parquet([${list}], hive_partitioning = false)
+    `);
+    return true;
+  })();
+  _tableRegistrationPromises.set(viewName, registration);
+  try {
+    return await registration;
+  } catch (err) {
+    _tableRegistrationPromises.delete(viewName);
+    throw err;
   }
-  const list = vFiles.map(f => `'${f}'`).join(', ');
-  await conn.query(`
-    CREATE OR REPLACE VIEW ${viewName} AS
-    SELECT * FROM read_parquet([${list}], hive_partitioning = false)
-  `);
-  return true;
 }
 
 export async function getSummonerRows(puuid) {
@@ -97,10 +112,12 @@ export async function getSummonerRows(puuid) {
     SELECT p.*, s.puuid, s.summoner_name, s.tagline,
            CAST(epoch(m.game_creation) * 1000 AS BIGINT) AS game_creation,
            m.game_duration, m.game_mode
-    FROM participants p
-    JOIN my_matches mm ON mm.match_id = p.match_id
+    FROM my_matches mm
+    JOIN participants p ON p.match_id = mm.match_id
     LEFT JOIN matches m ON m.match_id = p.match_id
     LEFT JOIN summoners s ON s.summoner_id = p.summoner_id
+    WHERE m.game_mode = 2400
+    QUALIFY ROW_NUMBER() OVER (PARTITION BY p.match_id, p.summoner_id) = 1
   `);
   return arrowToObjects(result);
 }
