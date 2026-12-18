@@ -179,9 +179,10 @@ function App() {
 
         <main className="flex flex-1 overflow-y-auto flex-col custom-scrollbar">
             <Routes>
+              <Route path="/" element={<ChampionsPage champions={champions} />} />
               {/* Tracker route (hidden in static build) */}
               {!__STATIC__ && (
-                <Route path="/" element={
+                <Route path="/tracker" element={
                   <ChampionTracker 
                     completedChamps={completedChamps}
                     setCompleted={setCompleted}
@@ -227,7 +228,7 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
   const navItems = [
     ...(!__STATIC__
       ? [
-          { to: "/", label: "Tracker", icon: "fa-solid fa-table" },
+          { to: "/tracker", label: "Tracker", icon: "fa-solid fa-table" },
           { to: "/champ-select", label: "Live Game", icon: "fa-solid fa-gamepad" },
         ]
       : []),
@@ -241,7 +242,7 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
       {/* Row 1: brand + nav + update + window controls */}
       <div className="w-full h-10 flex items-center justify-between px-2 lg:px-4">
         <div className="flex items-center gap-6 [-webkit-app-region:no-drag]">
-          <Link to={__STATIC__ ? "/data-explorer" : "/"} className="flex items-center gap-2.5 group">
+          <Link to="/" className="flex items-center gap-2.5 group">
             <span className="w-2 h-2 rounded-full bg-ice shadow-[0_0_8px_rgba(86,194,240,0.8)]" />
             <span className="font-header font-bold tracking-tight text-base text-[#EDF2F7] group-hover:text-ice transition-colors">
               Bridge Buddy
