@@ -33,6 +33,14 @@ async function getWasm() {
   return _wasmModule;
 }
 
+/** Warm the static profile search data in the background. */
+export async function preloadProfileLookup() {
+  if (isElectron()) return;
+  if (!isStatic()) return;
+  const wasm = await getWasm();
+  await wasm.preloadProfileLookup();
+}
+
 // ---------------------------------------------------------------------------
 // Champion stats  –  [{ champ_id, games, winrate, playrate }, …]
 // ---------------------------------------------------------------------------

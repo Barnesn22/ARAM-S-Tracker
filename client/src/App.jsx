@@ -11,6 +11,8 @@ import DataExplorer from "./pages/DataExplorer.jsx";
 import ChampionsPage from "./pages/Champions.jsx";
 import ChampionStats from "./pages/ChampionStats.jsx";
 import ChampionSearch from "./components/ChampionSearch.jsx";
+import { isStatic } from "./utils/staticMode.js";
+import { preloadProfileLookup } from "./api/db.js";
 import "./styles/sidebar.css";
 
 function App() {
@@ -23,6 +25,19 @@ function App() {
   const [items, setItems] = useState([]);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(null);
+
+  useEffect(() => {
+    if (!isStatic()) return;
+    // Warm the profile search table after first paint; this must never block app startup.
+    const idle = window.requestIdleCallback || ((callback) => window.setTimeout(callback, 1500));
+    const cancelIdle = window.cancelIdleCallback || window.clearTimeout;
+    const handle = idle(() => {
+      preloadProfileLookup().catch((error) => {
+        console.warn("Background profile data preload failed:", error);
+      });
+    });
+    return () => cancelIdle(handle);
+  }, []);
 
   useEffect(() => {
     const fetchChampions = async () => {

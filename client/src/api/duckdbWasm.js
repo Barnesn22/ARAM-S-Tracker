@@ -148,6 +148,12 @@ export async function searchSummoners(searchTerm, limit = 5) {
   return arrowToObjects(result);
 }
 
+/** Start loading the profile lookup index without blocking the UI. */
+export async function preloadProfileLookup() {
+  await getDuckDB();
+  return ensureTableRegistered('summoners', 'summoners');
+}
+
 export async function getDuckDB() {
   if (_dbPromise) return _dbPromise;
 
