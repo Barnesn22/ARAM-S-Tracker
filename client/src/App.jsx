@@ -169,7 +169,7 @@ function App() {
 
   return (
     <Router>
-      <div className="text-[#EDF2F7] bg-primary h-screen flex flex-col overflow-hidden" style={{ backgroundImage: 'radial-gradient(ellipse 80% 35% at 50% -5%, rgba(86, 194, 240, 0.08), transparent)' }}>
+      <div className="text-[#EDF2F7] bg-primary h-screen flex flex-col overflow-hidden">
         <TopCommandBar
           champions={champions}
           updateAvailable={updateAvailable}
@@ -201,7 +201,7 @@ function App() {
                   augmentMap={augments}
                   itemMap={items} />
               } />
-              <Route path="/profile" element={<ProfilePage champByKey={champByKey}/>} />
+              <Route path="/profile" element={<ProfilePage champByKey={champByKey} itemMap={items} augmentMap={augments} />} />
               <Route path="/data-explorer" element={
                 <DataExplorer 
                   champByKey={champByKey}

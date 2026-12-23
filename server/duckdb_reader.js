@@ -145,7 +145,7 @@ async function _queryParticipants() {
 
 async function _querySummoners() {
   if (!fs.existsSync(path.join(DATA_DIR, 'summoners.parquet'))) return [];
-  const sql = `SELECT summoner_id, puuid, summoner_name, tagline, region, updated_at FROM read_parquet('${SUMMONERS_FILE}')`;
+  const sql = `SELECT * FROM read_parquet('${SUMMONERS_FILE}')`;
   try {
     return await query(sql);
   } catch {
@@ -158,7 +158,7 @@ async function searchSummoners(searchTerm, limit = 5) {
   if (term.length < 2 || !fs.existsSync(path.join(DATA_DIR, 'summoners.parquet'))) return [];
 
   return query(`
-    SELECT puuid, summoner_name, tagline, region
+    SELECT *
     FROM read_parquet('${SUMMONERS_FILE}')
     WHERE lower(coalesce(summoner_name, '') || '#' || coalesce(tagline, '')) LIKE '%' || lower($term) || '%'
        OR lower(coalesce(summoner_name, '')) LIKE '%' || lower($term) || '%'

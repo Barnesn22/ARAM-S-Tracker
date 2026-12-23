@@ -7,7 +7,7 @@ import * as db from "../api/db.js";
 import { isStatic } from "../utils/staticMode.js";
 import { useLocation } from "react-router-dom";
 
-const ProfilePage = ({ champByKey }) => {
+const ProfilePage = ({ champByKey, itemMap, augmentMap }) => {
   const location = useLocation();
   const [gameName, setGameName] = useState("");
   const [tagLine, setTagLine] = useState("");
@@ -18,6 +18,8 @@ const ProfilePage = ({ champByKey }) => {
   const [matches, setMatches] = useState([]);
   const [isUpdating, setIsUpdating] = useState(false);
   const [currentPuuid, setCurrentPuuid] = useState(null);
+  const [profileIconId, setProfileIconId] = useState(null);
+  const [summonerLevel, setSummonerLevel] = useState(null);
   const [selectedChampion, setSelectedChampion] = useState("");
 
   const handleSearch = useCallback(async (e) => {
@@ -34,6 +36,26 @@ const ProfilePage = ({ champByKey }) => {
         const summoner = await window.electronAPI.fetchSummonerInfo(gameName, tagLine || "NA1");
         const puuid = summoner.puuid;
         setCurrentPuuid(puuid);
+
+        let iconId = null;
+        let level = null;
+        try {
+          const matchesFromDb = await db.searchSummoners(gameName, 10);
+          const matched = matchesFromDb.find(
+            (s) => s.puuid === puuid || (
+              s.summoner_name?.toLowerCase() === gameName.toLowerCase() &&
+              (!tagLine || s.tagline?.toLowerCase() === tagLine.toLowerCase())
+            )
+          );
+          if (matched) {
+            iconId = matched.profileIconId ?? null;
+            level = matched.summonerLevel ?? null;
+          }
+        } catch {
+          // Ignore lookup errors
+        }
+        setProfileIconId(iconId);
+        setSummonerLevel(level);
 
         const validMatches = await db.getSummonerMatches(puuid);
         setProfileMatches(validMatches);
@@ -66,6 +88,8 @@ const ProfilePage = ({ champByKey }) => {
     setCurrentPuuid(participant.puuid);
     if (participant.summoner_name) setGameName(participant.summoner_name);
     if (participant.tagline) setTagLine(participant.tagline);
+    setProfileIconId(participant.profileIconId ?? null);
+    setSummonerLevel(participant.summonerLevel ?? null);
 
     try {
       const validMatches = await db.getSummonerMatches(participant.puuid);
@@ -142,52 +166,87 @@ const ProfilePage = ({ champByKey }) => {
   return (
     <div className="p-6 flex flex-col items-center custom-scrollbar min-h-full">
       <div className="w-full max-w-5xl mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-secondary border border-accent rounded-lg p-4">
-          <div>
-            <h1 className="font-header text-xl font-bold text-white tracking-tight">
-              Summoner Profile
-            </h1>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Search a Riot ID to view ARAM Mayhem stats and match history
-            </p>
-          </div>
+        {(profileStats || profileMatches) ? (
+          <div className="flex items-center gap-5 bg-secondary border border-accent rounded-lg p-5">
+            <div className="relative shrink-0">
+              <div className="w-20 h-20 rounded-xl border-2 border-purple-500/80 overflow-hidden bg-primary shadow-md">
+                <img
+                  src={`https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/${profileIconId ?? 29}.jpg`}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/29.jpg";
+                  }}
+                  alt={`${gameName || "Summoner"} profile icon`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#161426] border border-purple-500/80 text-white text-xs font-bold font-mono px-2.5 py-0.5 rounded-full shadow whitespace-nowrap">
+                {summonerLevel ?? "—"}
+              </span>
+            </div>
 
-          <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-2.5">
-            <input
-              type="text"
-              className="w-44 sm:w-52 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
-              value={gameName}
-              onChange={(e) => setGameName(e.target.value)}
-              placeholder="Game Name"
-            />
-            <div className="flex items-center">
-              <span className="text-gray-500 text-sm mr-1.5 font-mono">#</span>
+            <div className="flex flex-col gap-2 min-w-0">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <h1 className="font-header text-2xl sm:text-3xl font-bold text-white tracking-tight truncate">
+                  {gameName || "Summoner"}
+                </h1>
+                <span className="text-base sm:text-lg font-mono text-gray-400">
+                  #{tagLine || "NA1"}
+                </span>
+              </div>
+
+              {!isStatic() && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={handleUpdate}
+                    disabled={!currentPuuid || isUpdating}
+                    className="bg-blue-600 hover:bg-blue-500 text-white font-header text-sm font-medium px-4 py-1.5 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {isUpdating ? "Updating..." : "Update"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 bg-secondary border border-accent rounded-lg p-4">
+            <div>
+              <h1 className="font-header text-xl font-bold text-white tracking-tight">
+                Summoner Profile
+              </h1>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Search a Riot ID to view ARAM Mayhem stats and match history
+              </p>
+            </div>
+
+            <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-2.5">
               <input
                 type="text"
-                className="w-24 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 font-mono focus:outline-none focus:border-blue-500 transition-colors"
-                value={tagLine}
-                onChange={(e) => setTagLine(e.target.value)}
-                placeholder="NA1"
+                className="w-44 sm:w-52 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                value={gameName}
+                onChange={(e) => setGameName(e.target.value)}
+                placeholder="Game Name"
               />
-            </div>
-            <button
-              type="submit"
-              className="bg-blue-600 hover:bg-blue-500 text-white font-header text-sm font-medium px-4 py-2 rounded-md border border-transparent transition-colors cursor-pointer"
-            >
-              Search
-            </button>
-            {!isStatic() && (
+              <div className="flex items-center">
+                <span className="text-gray-500 text-sm mr-1.5 font-mono">#</span>
+                <input
+                  type="text"
+                  className="w-24 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 font-mono focus:outline-none focus:border-blue-500 transition-colors"
+                  value={tagLine}
+                  onChange={(e) => setTagLine(e.target.value)}
+                  placeholder="NA1"
+                />
+              </div>
               <button
-                type="button"
-                onClick={handleUpdate}
-                disabled={!currentPuuid || isUpdating}
-                className="bg-primary hover:border-gray-400 text-gray-200 font-header text-sm font-medium px-4 py-2 rounded-md border border-accent transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                type="submit"
+                className="bg-blue-600 hover:bg-blue-500 text-white font-header text-sm font-medium px-4 py-2 rounded-md border border-transparent transition-colors cursor-pointer"
               >
-                {isUpdating ? "Updating..." : "Update"}
+                Search
               </button>
-            )}
-          </form>
-        </div>
+            </form>
+          </div>
+        )}
 
         {loading && (
           <div className="mt-4 px-4 py-3 rounded-lg bg-secondary border border-accent text-sm text-gray-300">
@@ -202,7 +261,7 @@ const ProfilePage = ({ champByKey }) => {
       </div>
 
       {(profileStats || profileMatches) && (
-        <div className="w-full max-w-5xl flex flex-col lg:flex-row gap-5 items-start">
+        <div className="w-full max-w-7xl flex flex-col lg:flex-row gap-5 items-start">
           {profileStats && (
             <ProfileStats
               stats={profileStats}
@@ -241,6 +300,8 @@ const ProfilePage = ({ champByKey }) => {
                 <MatchHistory
                   matches={filteredMatches}
                   champByKey={champByKey}
+                  itemMap={itemMap}
+                  augmentMap={augmentMap}
                   onParticipantSelect={handleParticipantSelect}
                 />
               ) : (

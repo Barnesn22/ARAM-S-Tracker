@@ -206,7 +206,7 @@ function ChampionTracker({completedChamps, setCompleted, champions, version, cha
                         className="w-full aspect-square object-cover" 
                       />
                       {isCompleted && (
-                        <div className="absolute inset-0 bg-gradient-to-t from-orange-500/80 to-transparent flex items-end justify-center pb-2">
+                        <div className="absolute inset-0 bg-orange-500/25 flex items-end justify-center pb-2">
                           <div className="bg-orange-400 text-white text-xs font-bold px-2 py-1 rounded">
                             ✓
                           </div>

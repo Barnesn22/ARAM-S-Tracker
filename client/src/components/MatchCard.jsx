@@ -27,7 +27,7 @@ const calculateParticipantScores = (participants = []) => {
   ]));
 };
 
-const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
+const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onParticipantSelect }) => {
   const [expanded, setExpanded] = useState(false);
   const player = match.player;
 
@@ -112,6 +112,7 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
             const participantKey = p.puuid || `${p.champ_id}-${match.participants.indexOf(p)}`;
             const score = participantScores.get(participantKey) ?? 50;
             const isTeamMvp = teamMvpKeys.has(participantKey);
+            const items = (p.items || []).filter((itemId) => Number(itemId) > 0);
 
             return (
               <div
@@ -141,7 +142,7 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
                     champByKey={champByKey}
                     size={28}
                   />
-                  <div className="flex items-center gap-1 min-w-0">
+                  <div className="flex items-center gap-1 min-w-0 flex-1">
                     <span
                       className={`truncate ${
                         isSelf ? "font-bold text-white" : "text-gray-200"
@@ -159,6 +160,26 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
                         ★
                       </span>
                     )}
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0 ml-auto">
+                    {Array.from({ length: 6 }).map((_, itemIndex) => {
+                      const itemId = items[itemIndex];
+                      const item = itemId ? itemMap?.[itemId] : null;
+                      return item?.image ? (
+                        <img
+                          key={`${itemId}-${itemIndex}`}
+                          src={item.image}
+                          alt={item.name || `Item ${itemId}`}
+                          title={item.name || `Item ${itemId}`}
+                          className="w-5 h-5 rounded-sm border border-white/10"
+                        />
+                      ) : (
+                        <div
+                          key={`empty-${itemIndex}`}
+                          className="w-5 h-5 rounded-sm border border-white/10 bg-white/[0.04]"
+                        />
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -221,11 +242,11 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
     >
       {/* CLICKABLE COLLAPSED VIEW */}
       <div
-        className="flex items-center gap-4 px-4 py-3 cursor-pointer hover:bg-white/[0.04] transition-colors"
+        className="flex flex-wrap sm:grid sm:grid-cols-[76px_180px_auto_1fr_16px] items-center gap-3 px-4 py-3 cursor-pointer hover:bg-white/[0.04] transition-colors"
         onClick={() => setExpanded(!expanded)}
       >
         {/* Game Info */}
-        <div className="w-24 shrink-0">
+        <div className="w-20 shrink-0">
           <div
             className={`text-xs font-bold uppercase tracking-wider ${
               isPlayerWin ? "text-blue-400" : "text-red-400"
@@ -253,7 +274,7 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
 
           <div className="min-w-0">
             <div className="font-mono font-bold text-base tabular-nums text-white">
-              {pKills} / <span className="text-red-400">{pDeaths}</span> / {pAssists}
+              {pKills}/<span className="text-red-400">{pDeaths}</span>/{pAssists}
             </div>
             <div className="text-xs font-mono tabular-nums text-gray-300">
               {pKda.toFixed(2)}:1 <span className="font-sans text-gray-400">KDA</span>
@@ -267,15 +288,63 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
           </div>
         </div>
 
+        {/* Augments (2x2) + Player Items (6 slots) */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 gap-1 shrink-0">
+            {Array.from({ length: 4 }).map((_, augIndex) => {
+              const validAugments = (player.augments || player.player_augments || []).filter((augId) => Number(augId) > 0);
+              const augId = validAugments[augIndex];
+              const aug = augId ? augmentMap?.[augId] : null;
+              return aug?.image ? (
+                <img
+                  key={`${augId}-${augIndex}`}
+                  src={aug.image}
+                  alt={aug.name || `Augment ${augId}`}
+                  title={aug.name || `Augment ${augId}`}
+                  className="w-4 h-4 rounded-sm border border-white/10"
+                />
+              ) : (
+                <div
+                  key={`empty-aug-${augIndex}`}
+                  className="w-4 h-4 rounded-sm border border-white/10 bg-white/[0.04]"
+                />
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {Array.from({ length: 6 }).map((_, itemIndex) => {
+              const validItems = (player.items || []).filter((itemId) => Number(itemId) > 0);
+              const itemId = validItems[itemIndex];
+              const item = itemId ? itemMap?.[itemId] : null;
+              return item?.image ? (
+                <img
+                  key={`${itemId}-${itemIndex}`}
+                  src={item.image}
+                  alt={item.name || `Item ${itemId}`}
+                  title={item.name || `Item ${itemId}`}
+                  className="w-10 h-10 rounded-sm border border-white/10"
+                />
+              ) : (
+                <div
+                  key={`empty-${itemIndex}`}
+                  className="w-10 h-10 rounded-sm border border-white/10 bg-white/[0.04]"
+                />
+              );
+            })}
+          </div>
+        </div>
+
         {/* Team Columns */}
-        <div className="hidden sm:flex gap-5 ml-auto">
+        <div className="hidden sm:flex gap-5 ml-auto justify-end">
           <div className="flex flex-col gap-1">
             {team1.map(p => (
               <SmallParticipant
                 key={p.puuid}
                 participant={p}
                 champByKey={champByKey}
-                  onParticipantSelect={onParticipantSelect}
+                isSelf={Boolean(p.puuid && player.puuid && p.puuid === player.puuid)}
+                onParticipantSelect={onParticipantSelect}
               />
             ))}
           </div>
@@ -286,7 +355,8 @@ const MatchCard = React.memo(({ match, champByKey, onParticipantSelect }) => {
                 key={p.puuid}
                 participant={p}
                 champByKey={champByKey}
-                  onParticipantSelect={onParticipantSelect}
+                isSelf={Boolean(p.puuid && player.puuid && p.puuid === player.puuid)}
+                onParticipantSelect={onParticipantSelect}
               />
             ))}
           </div>

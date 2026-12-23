@@ -1,12 +1,77 @@
+import { useNavigate } from "react-router-dom";
+
+function isCompletedItem(item, itemMap) {
+  if (!item || item.consumable) return false;
+  const meta = itemMap?.[item.itemID];
+  if (!meta) return false;
+  if (meta.tags?.includes("Consumable")) return false;
+  const buildsInto = meta.into && meta.into.length > 0;
+  const buildsFrom = meta.from && meta.from.length > 0;
+  return !buildsInto && buildsFrom;
+}
+
 function TeamChampCard({
   champ,
   align = "left",
   player,
+  participant,
+  itemMap,
   scores,
   name
 }) {
+  const navigate = useNavigate();
   const isPlayer = parseInt(champ.key) === player.championId;
   const score = scores?.[name];
+
+  const handleExploreClick = async (e) => {
+    e.stopPropagation();
+
+    let items = participant?.items || [];
+    try {
+      if (window.electronAPI?.getPlayerList) {
+        const rawList = await window.electronAPI.getPlayerList();
+        if (Array.isArray(rawList)) {
+          const liveMatch = rawList.find(
+            (p) =>
+              p.championName === champ.name ||
+              (name && (p.riotIdGameName === name || p.summonerName === name))
+          );
+          if (liveMatch?.items) {
+            items = liveMatch.items;
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Failed to refresh player list for Data Explorer:", err);
+    }
+
+    const now = Date.now();
+    const initialFilters = [
+      {
+        id: now + Math.random(),
+        type: "champion",
+        value: String(champ.key),
+        label: champ.name,
+        image: champ.image,
+        exclude: false
+      },
+      ...items
+        .filter((item) => isCompletedItem(item, itemMap))
+        .map((item, idx) => {
+          const meta = itemMap?.[item.itemID];
+          return {
+            id: now + idx + 1 + Math.random(),
+            type: "item",
+            value: String(item.itemID),
+            label: meta?.name || item.displayName,
+            image: meta?.image || null,
+            exclude: false
+          };
+        })
+    ];
+
+    navigate("/data-explorer", { state: { initialFilters } });
+  };
   
   return (
     <div
@@ -49,6 +114,15 @@ function TeamChampCard({
           </span>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={handleExploreClick}
+        title={`Explore ${champ.name} & completed items`}
+        className="shrink-0 p-1.5 rounded-md text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+      >
+        <i className="fa-regular fa-compass text-sm" />
+      </button>
     </div>
   );
 }

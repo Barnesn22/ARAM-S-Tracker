@@ -87,15 +87,30 @@ export default function GamePhaseContainer({ completedChamps, champByKey, itemMa
             }
             
             // Ensure rawList is an array before using .find
+            const sessionTeamOne = session?.gameData?.teamOne || [];
+            const sessionTeamTwo = session?.gameData?.teamTwo || [];
+            const getFallbackTeam = (participant) => {
+              if (sessionTeamOne.some(m => m.puuid === participant.puuid || m.championId === participant.championId)) {
+                return "ORDER";
+              }
+              if (sessionTeamTwo.some(m => m.puuid === participant.puuid || m.championId === participant.championId)) {
+                return "CHAOS";
+              }
+              return undefined;
+            };
+
             if (Array.isArray(rawList)) {
               const joined = selections.map(participant => {
                 const champName = champByKey[participant.championId]?.name;
 
                 const liveMatch = rawList.find(
-                  player => player.championName === champName
+                  player =>
+                    player.championName === champName ||
+                    (participant.riotIdGameName && player.riotIdGameName === participant.riotIdGameName)
                 );
 
                 return {
+                  team: getFallbackTeam(participant),
                   ...participant,
                   ...liveMatch
                 };
@@ -108,8 +123,8 @@ export default function GamePhaseContainer({ completedChamps, champByKey, itemMa
             } else {
               // Fallback: use selections without live match data
               const joined = selections.map(participant => ({
+                team: getFallbackTeam(participant),
                 ...participant,
-                // Add empty live match data
               }));
               
               playerListRef.current = joined;

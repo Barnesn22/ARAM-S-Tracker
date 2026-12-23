@@ -131,7 +131,7 @@ export async function searchSummoners(searchTerm, limit = 5) {
   const safe = term.replace(/'/g, "''").toLowerCase();
   const safeLimit = Math.max(1, Math.min(Number(limit) || 5, 10));
   const result = await conn.query(`
-    SELECT puuid, summoner_name, tagline, region
+    SELECT *
     FROM summoners
     WHERE lower(coalesce(summoner_name, '') || '#' || coalesce(tagline, '')) LIKE '%${safe}%'
        OR lower(coalesce(summoner_name, '')) LIKE '%${safe}%'
@@ -415,18 +415,23 @@ export async function getExplorerData(filters = {}) {
     const conds = buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments);
     if (excludeChamps.length > 0) conds.push(`p.champ_id NOT IN (${excludeChamps.join(', ')})`);
     const result = await conn.query(`
-      WITH baseline AS (
-        SELECT champ_id, avg(win::INT) AS base_winrate
-        FROM participants
+      WITH sample AS (
+        SELECT p.champ_id, p.win
+        FROM participants p
+        WHERE ${conds.join(' AND ')}
+      ),
+      baseline AS (
+        SELECT avg(win::INT) AS base_winrate FROM sample
+      ),
+      filtered AS (
+        SELECT champ_id AS key, count(*) AS games, avg(win::INT) AS winrate
+        FROM sample
         GROUP BY champ_id
       )
-      SELECT p.champ_id AS key, count(*) AS games, avg(p.win::INT) AS winrate,
-             avg(p.win::INT) - b.base_winrate AS delta
-      FROM participants p
-      JOIN baseline b ON b.champ_id = p.champ_id
-      WHERE ${conds.join(' AND ')}
-      GROUP BY p.champ_id, b.base_winrate
-      ORDER BY games DESC
+      SELECT f.key, f.games, f.winrate, f.winrate - b.base_winrate AS delta
+      FROM filtered f
+      CROSS JOIN baseline b
+      ORDER BY f.games DESC
     `);
     return arrowToObjects(result);
   }
@@ -448,19 +453,24 @@ export async function getExplorerData(filters = {}) {
       FROM c0
       ${joins}
     ),
+    sample AS (
+      SELECT p.champ_id, p.win
+      FROM participants p
+      JOIN matching_teams mt ON mt.match_id = p.match_id AND mt.team_id = p.team_id
+      WHERE p.champ_id NOT IN (${excludedIds.join(', ')})
+    ),
     baseline AS (
-      SELECT champ_id, avg(win::INT) AS base_winrate
-      FROM participants
+      SELECT avg(win::INT) AS base_winrate FROM sample
+    ),
+    filtered AS (
+      SELECT champ_id AS key, count(*) AS games, avg(win::INT) AS winrate
+      FROM sample
       GROUP BY champ_id
     )
-    SELECT p.champ_id AS key, count(*) AS games, avg(p.win::INT) AS winrate,
-           avg(p.win::INT) - b.base_winrate AS delta
-    FROM participants p
-    JOIN matching_teams mt ON mt.match_id = p.match_id AND mt.team_id = p.team_id
-    JOIN baseline b ON b.champ_id = p.champ_id
-    WHERE p.champ_id NOT IN (${excludedIds.join(', ')})
-    GROUP BY p.champ_id, b.base_winrate
-    ORDER BY games DESC
+    SELECT f.key, f.games, f.winrate, f.winrate - b.base_winrate AS delta
+    FROM filtered f
+    CROSS JOIN baseline b
+    ORDER BY f.games DESC
   `);
   return arrowToObjects(result);
 }
@@ -480,28 +490,23 @@ export async function getExplorerItems(champId, filters = {}) {
   if (vFiles.length === 0) return [];
 
   const result = await conn.query(`
-    WITH baseline AS (
-      SELECT item_id, avg(win::INT) AS base_winrate
-      FROM (
-        SELECT unnest(items) AS item_id, win
-        FROM participants
-      )
-      WHERE item_id > 0
-      GROUP BY item_id
+    WITH sample AS (
+      SELECT p.items, p.win
+      FROM participants p
+      WHERE ${conds.join(' AND ')}
+    ),
+    baseline AS (
+      SELECT avg(win::INT) AS base_winrate FROM sample
     ),
     filtered AS (
       SELECT item_id, count(*) AS games, avg(win::INT) AS winrate
-      FROM (
-        SELECT unnest(p.items) AS item_id, p.win
-        FROM participants p
-        WHERE ${conds.join(' AND ')}
-      )
+      FROM (SELECT unnest(items) AS item_id, win FROM sample)
       WHERE item_id > 0
       GROUP BY item_id
     )
     SELECT f.item_id AS key, f.games, f.winrate, f.winrate - b.base_winrate AS delta
     FROM filtered f
-    JOIN baseline b ON b.item_id = f.item_id
+    CROSS JOIN baseline b
     ORDER BY f.games DESC
   `);
   return arrowToObjects(result);
@@ -516,28 +521,23 @@ export async function getExplorerAugments(champId, filters = {}) {
   const conds = [`p.champ_id = ${Number(champId)}`, ...buildItemAugmentConditions('p', items, augments, excludeItems, excludeAugments)];
   if (excludeChamps.length > 0) conds.push(`p.champ_id NOT IN (${excludeChamps.join(', ')})`);
   const result = await conn.query(`
-    WITH baseline AS (
-      SELECT augment_id, avg(win::INT) AS base_winrate
-      FROM (
-        SELECT unnest(augments) AS augment_id, win
-        FROM participants
-      )
-      WHERE augment_id > 0
-      GROUP BY augment_id
+    WITH sample AS (
+      SELECT p.augments, p.win
+      FROM participants p
+      WHERE ${conds.join(' AND ')}
+    ),
+    baseline AS (
+      SELECT avg(win::INT) AS base_winrate FROM sample
     ),
     filtered AS (
       SELECT augment_id, count(*) AS games, avg(win::INT) AS winrate
-      FROM (
-        SELECT unnest(p.augments) AS augment_id, p.win
-        FROM participants p
-        WHERE ${conds.join(' AND ')}
-      )
+      FROM (SELECT unnest(augments) AS augment_id, win FROM sample)
       WHERE augment_id > 0
       GROUP BY augment_id
     )
     SELECT f.augment_id AS key, f.games, f.winrate, f.winrate - b.base_winrate AS delta
     FROM filtered f
-    JOIN baseline b ON b.augment_id = f.augment_id
+    CROSS JOIN baseline b
     ORDER BY f.games DESC
   `);
   return arrowToObjects(result);

@@ -1,6 +1,6 @@
 import ChampionDisplay from "./ChampionDisplay";
 
-const SmallParticipant = ({ participant, champByKey, onParticipantSelect }) => {
+const SmallParticipant = ({ participant, champByKey, isSelf = false, onParticipantSelect }) => {
   const canOpenProfile = Boolean(participant.puuid && onParticipantSelect);
   const handleClick = (event) => {
     event.stopPropagation();
@@ -22,7 +22,7 @@ const SmallParticipant = ({ participant, champByKey, onParticipantSelect }) => {
         size={20}
       />
       <span
-        className={`text-white truncate ${canOpenProfile ? "cursor-pointer hover:underline" : ""}`}
+        className={`${isSelf ? "font-bold text-amber-300" : "text-white"} truncate ${canOpenProfile ? "cursor-pointer hover:underline" : ""}`}
         role={canOpenProfile ? "button" : undefined}
         tabIndex={canOpenProfile ? 0 : undefined}
         onKeyDown={handleKeyDown}

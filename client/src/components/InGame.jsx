@@ -40,6 +40,8 @@ export default function InGame({
               <TeamChampCard 
                 champ={champByKey[participant.championId]} 
                 player={player}
+                participant={participant}
+                itemMap={itemMap}
                 scores={scores}
                 name={participant.riotIdGameName} 
               />
@@ -74,6 +76,8 @@ export default function InGame({
               <TeamChampCard 
                 champ={champByKey[participant.championId]}
                 player={player}
+                participant={participant}
+                itemMap={itemMap}
                 align="right"
                 scores={scores}
                 name={participant.riotIdGameName} 

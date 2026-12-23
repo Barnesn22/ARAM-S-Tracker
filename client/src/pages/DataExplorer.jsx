@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import {
   getChampions,
   getItems,
@@ -10,7 +11,8 @@ import {
 } from "../api/db.js";
 
 export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
-  const [filters, setFilters] = useState([]);
+  const location = useLocation();
+  const [filters, setFilters] = useState(() => location.state?.initialFilters || []);
   const [results, setResults] = useState([]);
   const [itemStats, setItemStats] = useState([]);
   const [augmentStats, setAugmentStats] = useState([]);
@@ -253,12 +255,25 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
     setSortConfig({ key, direction });
   };
 
+  const PRIOR_GAMES = 30;
+  const getAdjustedWinrate = (row) => {
+    const games = row.games || 0;
+    const wins = (row.winrate || 0) * games;
+    return (wins + 0.5 * PRIOR_GAMES) / (games + PRIOR_GAMES);
+  };
+
   const sortData = (data) => {
     const sortedData = [...data];
     if (sortConfig.key === 'games') {
       sortedData.sort((a, b) => (sortConfig.direction === 'desc' ? b.games - a.games : a.games - b.games));
     } else if (sortConfig.key === 'winrate') {
       sortedData.sort((a, b) => (sortConfig.direction === 'desc' ? b.winrate - a.winrate : a.winrate - b.winrate));
+    } else if (sortConfig.key === 'adjustedWinrate') {
+      sortedData.sort((a, b) =>
+        sortConfig.direction === 'desc'
+          ? getAdjustedWinrate(b) - getAdjustedWinrate(a)
+          : getAdjustedWinrate(a) - getAdjustedWinrate(b)
+      );
     } else if (sortConfig.key === 'delta') {
       sortedData.sort((a, b) => (sortConfig.direction === 'desc' ? (b.delta ?? 0) - (a.delta ?? 0) : (a.delta ?? 0) - (b.delta ?? 0)));
     }
@@ -276,9 +291,9 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
     sortData(augmentStats);
 
   const winrateColor = (wr) =>
-    wr >= 0.55 ? 'text-emerald-400' :
-    wr >= 0.50 ? 'text-brass' :
-    'text-rose-400';
+    wr > 0.52 ? 'text-emerald-400' :
+    wr < 0.48 ? 'text-rose-400' :
+    'text-zinc-200';
 
   const deltaColor = (d) =>
     d > 0.0005 ? 'text-emerald-400' :
@@ -292,50 +307,42 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
   };
 
   return (
-    <div
-      className="min-h-screen bg-primary text-[#EDF2F7] flex flex-col"
-      style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
-    >
-      {/* Top editorial header */}
-      <header className="border-b border-white/8 px-6 py-5 md:px-10 md:py-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between bg-secondary">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-brass font-semibold mb-1">
-            Matchup &amp; Build Query
-          </p>
-          <h1
-            className="text-2xl md:text-3xl font-bold tracking-tight text-white"
-            style={{ fontFamily: "'Space Grotesk', system-ui, sans-serif" }}
-          >
-            Data Explorer
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-6 text-sm">
-          <div className="flex flex-col sm:items-end">
-            <span className="text-[11px] uppercase tracking-wider text-zinc-500">Sample Size</span>
-            <span className="font-mono text-lg font-semibold text-white tabular-nums">
-              {hasAnyFilter ? `${totalGames.toLocaleString()} games` : '—'}
-            </span>
+    <div className="p-6 lg:p-8 min-h-screen bg-primary text-[#EDF4FF]">
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Top header */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-ice font-semibold mb-1">
+              Matchup &amp; Build Query
+            </p>
+            <h1 className="text-3xl font-bold text-[#EDF4FF] font-header tracking-tight">
+              Data Explorer
+            </h1>
           </div>
-        </div>
-      </header>
 
-      {/* Asymmetric two-column workbench */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[400px_1fr]">
-        {/* Left Rail: Query Builder */}
-        <aside className="border-b lg:border-b-0 lg:border-r border-white/8 bg-secondary p-6 flex flex-col gap-7">
+          <div className="flex items-center gap-6 text-sm">
+            <div className="flex flex-col sm:items-end">
+              <span className="text-[11px] uppercase tracking-wider text-zinc-400">Sample Size</span>
+              <span className="font-mono text-lg font-semibold text-white tabular-nums">
+                {hasAnyFilter ? `${totalGames.toLocaleString()} games` : '—'}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* Filters + Results side-by-side */}
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
+          {/* Query Filters Panel */}
+          <section className="bg-secondary/80 rounded-xl border border-white/[0.07] p-5 flex flex-col gap-5">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2
-                className="text-sm font-semibold uppercase tracking-wider text-zinc-300"
-                style={{ fontFamily: "'Space Grotesk', system-ui, sans-serif" }}
-              >
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-300 font-header">
                 Query Filters
               </h2>
               {filters.length > 0 && (
                 <button
                   onClick={clearAllFilters}
-                  className="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                  className="bg-transparent border-0 p-0 text-xs text-[#A7B8D1] hover:text-[#EDF4FF] transition-colors cursor-pointer"
                 >
                   Clear all
                 </button>
@@ -350,7 +357,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                     {filter.image && (
                       <img src={filter.image} alt={filter.label} className="w-5 h-5 rounded-sm shrink-0" />
                     )}
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span className="block text-[10px] font-semibold uppercase tracking-wider text-brass leading-none mb-0.5">
                         {filter.type}
                       </span>
@@ -358,23 +365,23 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                         {filter.label || filter.value}
                       </span>
                     </div>
+                    <button
+                      onClick={() => removeFilter(filter.id)}
+                      className="bg-transparent border-0 p-1 text-base leading-none text-zinc-200 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
+                      aria-label={`Remove ${filter.type} filter`}
+                    >
+                      ×
+                    </button>
                   </div>
                   <button
                     onClick={() => toggleFilterExclude(filter.id)}
                     className={`px-2.5 py-2 text-xs font-medium rounded border transition-colors cursor-pointer shrink-0 ${
                       filter.exclude
-                        ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                        : 'bg-accent text-zinc-400 border-white/10 hover:text-zinc-200'
+                        ? 'bg-[#4A2A3A] text-[#FF8A8A] border-[#FF6B6B]'
+                        : 'bg-[#263A5C] text-[#EDF4FF] border-[#3D5782] hover:brightness-110'
                     }`}
                   >
                     {filter.exclude ? 'Excluded' : 'Exclude'}
-                  </button>
-                  <button
-                    onClick={() => removeFilter(filter.id)}
-                    className="px-2.5 py-2 text-sm leading-none text-zinc-500 hover:text-rose-400 bg-accent border border-white/10 rounded transition-colors cursor-pointer shrink-0"
-                    aria-label={`Remove ${filter.type} filter`}
-                  >
-                    ×
                   </button>
                 </div>
               ))}
@@ -399,8 +406,8 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                   onClick={() => setNewFilterExclude(prev => !prev)}
                   className={`px-2.5 py-2 text-xs font-medium rounded border transition-colors cursor-pointer shrink-0 ${
                     newFilterExclude
-                      ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
-                      : 'bg-accent text-zinc-400 border-white/10 hover:text-zinc-200'
+                      ? 'bg-[#4A2A3A] text-[#FF8A8A] border-[#FF6B6B]'
+                      : 'bg-[#263A5C] text-[#EDF4FF] border-[#3D5782] hover:brightness-110'
                   }`}
                 >
                   {newFilterExclude ? 'Excluding' : 'Exclude'}
@@ -489,18 +496,18 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               className="w-24 px-2.5 py-1.5 text-sm font-mono tabular-nums bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass text-right"
             />
           </div>
-        </aside>
+        </section>
 
         {/* Right Canvas: Results Table */}
-        <main className="p-6 md:p-8 flex flex-col min-w-0">
+        <main className="flex flex-col min-w-0">
           {/* Tabs */}
           <div className="flex items-center gap-6 border-b border-white/8 mb-6">
             <button
               onClick={() => setActiveTab('champions')}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
+              className={`bg-transparent border-0 border-b-2 rounded-none px-1 py-2.5 text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer ${
                 activeTab === 'champions'
-                  ? 'border-brass text-white'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'text-[#58B4FF] border-[#58B4FF]'
+                  : 'text-[#A7B8D1] border-transparent hover:text-[#EDF4FF]'
               }`}
             >
               Teammates
@@ -508,10 +515,10 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
             <button
               onClick={() => setActiveTab('items')}
               disabled={!canViewItems}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+              className={`bg-transparent border-0 border-b-2 rounded-none px-1 py-2.5 text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:text-[#5F7190] disabled:border-transparent disabled:cursor-not-allowed ${
                 activeTab === 'items'
-                  ? 'border-brass text-white'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'text-[#58B4FF] border-[#58B4FF]'
+                  : 'text-[#A7B8D1] border-transparent hover:text-[#EDF4FF]'
               }`}
             >
               Items
@@ -519,10 +526,10 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
             <button
               onClick={() => setActiveTab('augments')}
               disabled={!singleChampSelected}
-              className={`pb-3 text-sm font-medium border-b-2 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+              className={`bg-transparent border-0 border-b-2 rounded-none px-1 py-2.5 text-sm font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:text-[#5F7190] disabled:border-transparent disabled:cursor-not-allowed ${
                 activeTab === 'augments'
-                  ? 'border-brass text-white'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'text-[#58B4FF] border-[#58B4FF]'
+                  : 'text-[#A7B8D1] border-transparent hover:text-[#EDF4FF]'
               }`}
             >
               Augments
@@ -552,7 +559,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               </p>
             </div>
           ) : (
-            <div className="border border-white/8 rounded overflow-hidden bg-secondary">
+            <div className="bg-secondary/80 rounded-xl border border-white/[0.07] overflow-hidden">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-white/8 bg-secondary text-left text-[11px] uppercase tracking-wider text-zinc-400">
@@ -570,6 +577,13 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                       className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-32"
                     >
                       Win Rate {sortConfig.key === 'winrate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
+                    </th>
+                    <th
+                      onClick={() => handleSort('adjustedWinrate')}
+                      title="Bayesian-smoothed win rate (30-game prior at 50%) to reduce extremes from low playrate"
+                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-36"
+                    >
+                      Adj. Win Rate {sortConfig.key === 'adjustedWinrate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
                     <th
                       onClick={() => handleSort('delta')}
@@ -595,13 +609,30 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                         ? (result.meta?.name || `Item ${result.key}`)
                         : (result.meta?.nameTRA || result.meta?.name || `Augment ${result.key}`);
 
+                    const filterType =
+                      activeTab === 'champions'
+                        ? 'champion'
+                        : activeTab === 'items'
+                        ? 'item'
+                        : 'augment';
+
+                    const handleRowClick = () => {
+                      const value = String(result.key);
+                      if (filters.some(f => f.type === filterType && String(f.value) === value)) {
+                        return;
+                      }
+                      addFilterFromSuggestion(filterType, value, label, img || null);
+                    };
+
                     return (
                       <tr
                         key={result.key ?? index}
-                        className="border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition-colors"
+                        onClick={handleRowClick}
+                        title={`Add ${label} to filters`}
+                        className="border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition-colors cursor-pointer"
                       >
                         <td className="py-2.5 px-4">
-                          <div className="flex items-center gap-3">
+                          <div className="relative group flex items-center gap-3">
                             {img && (
                               <img
                                 src={img}
@@ -610,6 +641,28 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                               />
                             )}
                             <span className="font-medium text-zinc-100">{label}</span>
+
+                            {(activeTab === 'items' || activeTab === 'augments') && result.meta && (
+                              <div className="pointer-events-none hidden group-hover:block absolute left-0 top-full mt-1.5 z-50 w-72 rounded-lg border border-white/15 bg-secondary/95 p-3 text-xs text-zinc-200 shadow-xl backdrop-blur-sm">
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <span className="font-semibold text-white">{label}</span>
+                                  {activeTab === 'items' && result.meta.gold?.total != null && (
+                                    <span className="font-mono text-amber-400">{result.meta.gold.total}g</span>
+                                  )}
+                                </div>
+                                {activeTab === 'items' && result.meta.plaintext && (
+                                  <p className="text-zinc-400 mb-1.5">{result.meta.plaintext}</p>
+                                )}
+                                {(result.meta.description || result.meta.desc) && (
+                                  <div
+                                    className="text-zinc-300 leading-relaxed [&_stats]:block [&_stats]:text-ice [&_stats]:mb-1 [&_attention]:text-amber-300 [&_passive]:text-amber-200 [&_active]:text-amber-200"
+                                    dangerouslySetInnerHTML={{
+                                      __html: result.meta.description || result.meta.desc
+                                    }}
+                                  />
+                                )}
+                              </div>
+                            )}
                           </div>
                         </td>
                         <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-300">
@@ -617,6 +670,9 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                         </td>
                         <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(result.winrate)}`}>
                           {(result.winrate * 100).toFixed(1)}%
+                        </td>
+                        <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(getAdjustedWinrate(result))}`}>
+                          {(getAdjustedWinrate(result) * 100).toFixed(1)}%
                         </td>
                         <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-medium ${deltaColor(result.delta)}`}>
                           {formatDelta(result.delta)}
@@ -629,6 +685,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
             </div>
           )}
         </main>
+        </div>
       </div>
     </div>
   );

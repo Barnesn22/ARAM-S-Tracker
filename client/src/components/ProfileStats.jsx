@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { winrateColor } from "../utils/gameUtils";
 
 const formatNumber = (num) => {
   if (!num || isNaN(num)) return "0";
@@ -10,12 +11,6 @@ const getKdaColor = (kda) => {
   if (kda >= 5) return "text-amber-400";
   if (kda >= 3) return "text-sky-400";
   return "text-gray-300";
-};
-
-const getWinrateColor = (wr) => {
-  if (wr >= 0.6) return "text-amber-400";
-  if (wr >= 0.5) return "text-sky-400";
-  return "text-gray-400";
 };
 
 const ProfileStats = React.memo(({
@@ -224,7 +219,7 @@ const ProfileStats = React.memo(({
           <h3 className="font-header text-sm font-bold uppercase tracking-wider text-gray-200 mb-3">
             Most Played
           </h3>
-          <div className="flex flex-col divide-y divide-accent/40">
+          <div className="flex flex-col divide-y divide-accent/30">
             {detailed.topChampions.map((c) => {
               const champ = champByKey?.[c.champId];
               const isSelected = selectedChampion === c.champId;
@@ -236,9 +231,9 @@ const ProfileStats = React.memo(({
                     onChampionSelect &&
                     onChampionSelect(isSelected ? "" : c.champId)
                   }
-                  className={`flex items-center justify-between py-2 text-left transition-colors rounded px-2 -mx-2 border-l-2 ${
+                  className={`flex items-center justify-between py-2 text-left transition-colors rounded px-2 -mx-2 border-l-2 focus:outline-none focus-visible:ring-1 focus-visible:ring-blue-400 ${
                     onChampionSelect ? "hover:bg-white/5 cursor-pointer" : "cursor-default"
-                  } ${isSelected ? "bg-blue-500/15 border-l-blue-500" : "border-l-transparent"}`}
+                  } ${isSelected ? "bg-[#2E4466] border-l-blue-400" : "bg-transparent border-l-transparent"}`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {champ?.image ? (
@@ -261,7 +256,7 @@ const ProfileStats = React.memo(({
                   </div>
 
                   <div className="text-right flex-shrink-0 ml-2 font-mono tabular-nums">
-                    <div className={`text-xs font-bold ${getWinrateColor(c.winrate)}`}>
+                    <div className={`text-xs font-bold ${winrateColor(c.winrate)}`}>
                       {(c.winrate * 100).toFixed(0)}%
                     </div>
                     <div className="text-[11px] text-gray-400">

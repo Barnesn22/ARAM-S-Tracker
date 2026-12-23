@@ -14,6 +14,11 @@ export default function ChampionSelect({
     return champ ? champ.winrate : 0;
   };
 
+  const getWinrateColor = (winrate) =>
+    winrate >= 0.55 ? "text-emerald-400" :
+    winrate >= 0.5 ? "text-amber-400" :
+    "text-rose-400";
+
   if (!inChampSelect) {
     return (
       <div className="min-h-full bg-primary px-5 py-10 text-[#EDF2F7]">
@@ -37,7 +42,8 @@ export default function ChampionSelect({
             <span className="font-mono text-xs tabular-nums text-[#8B9BB4]">{bench.filter(Boolean).length} / 10 shown</span>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-2">
+          <div className="overflow-x-auto pb-2">
+            <div className="mx-auto flex w-max gap-2">
             {Array.from({ length: 10 }).map((_, index) => {
               const champ = bench[index];
               const completed = champ && completedChamps[champ.id] === true;
@@ -50,11 +56,12 @@ export default function ChampionSelect({
                   </div>
                   <div className="flex items-center justify-between gap-1 px-2 py-1.5 text-[11px]">
                     <span className="truncate text-[#8B9BB4]">{champ?.name || "Empty"}</span>
-                    <span className="shrink-0 font-mono tabular-nums text-ice">{champ ? `${(winrate * 100).toFixed(0)}%` : "—"}</span>
+                    <span className={`shrink-0 font-mono tabular-nums ${champ ? getWinrateColor(winrate) : "text-[#8B9BB4]"}`}>{champ ? `${(winrate * 100).toFixed(0)}%` : "—"}</span>
                   </div>
                 </div>
               );
             })}
+            </div>
           </div>
         </section>
 

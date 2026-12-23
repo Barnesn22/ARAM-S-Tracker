@@ -15,8 +15,8 @@
   font-weight: 400;
 
   color-scheme: dark;
-  color: #EDF2F7;
-  background-color: #0D1117;
+  color: #EDF4FF;
+  background-color: #101B2D;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -28,7 +28,7 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  color: #f0f0f0;
+  color: #EDF4FF;
   font-family: var(--font-primary);
 }
 
@@ -80,25 +80,31 @@ body {
   display: none;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
+@layer base {
+  button {
+    border-radius: 8px;
+    border: 1px solid transparent;
+    padding: 0.6em 1.2em;
+    font-size: 1em;
+    font-weight: 500;
+    font-family: inherit;
+    background-color: #1a1a1a;
+    cursor: pointer;
+    transition: border-color 0.25s;
+  }
 }
 
 button:hover {
   border-color: #646cff;
 }
 
-button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
+}
+
+button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 
 @media (prefers-color-scheme: light) {
