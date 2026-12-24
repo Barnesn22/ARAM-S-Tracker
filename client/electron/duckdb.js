@@ -613,14 +613,14 @@ export async function ingestLcuMatches(lcuResponse, fetchMatchDetails = null) {
   // Append new summoners if any
   if (newSummoners.length > 0) {
     const sumValues = newSummoners
-      .map(s => `(${s.summoner_id}::BIGINT, ${esc(s.puuid)}, ${esc(s.summoner_name)}, ${esc(s.tagline)}, ${esc(s.region)}, ${esc(s.updated_at)}::TIMESTAMPTZ)`)
+      .map(s => `(${s.summoner_id}::BIGINT, ${esc(s.puuid)}, ${esc(s.summoner_name)}, ${esc(s.tagline)}, ${esc(s.region)}, ${esc(s.updated_at)}::TIMESTAMPTZ, NULL::INTEGER, NULL::INTEGER)`)
       .join(',\n');
     const tmpSummoners = S_FILE + '.tmp';
     await conn.run(`
       COPY (
         SELECT * FROM read_parquet('${S_FILE}')
-        UNION ALL
-        SELECT * FROM (VALUES ${sumValues}) AS t(summoner_id, puuid, summoner_name, tagline, region, updated_at)
+        UNION ALL BY NAME
+        SELECT * FROM (VALUES ${sumValues}) AS t(summoner_id, puuid, summoner_name, tagline, region, updated_at, icon_id, summoner_level)
       ) TO '${tmpSummoners}' (FORMAT PARQUET)
     `);
     fs.renameSync(tmpSummoners, S_FILE);
