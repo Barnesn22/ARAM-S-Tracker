@@ -12,11 +12,10 @@ import mvp_worker from '@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js?ur
 import eh_wasm from '@duckdb/duckdb-wasm/dist/duckdb-eh.wasm?url';
 import eh_worker from '@duckdb/duckdb-wasm/dist/duckdb-browser-eh.worker.js?url';
 
-const GITHUB_REPO = import.meta.env?.VITE_GITHUB_REPO || 'Barnesn22/ARAM-S-Tracker';
-const GITHUB_BRANCH = import.meta.env?.VITE_GITHUB_BRANCH || 'main';
+const R2_BASE_URL = import.meta.env?.VITE_DATA_BASE_URL || 'https://pub-f3d54ba4ff7f4a42abcb8a2807df2d43.r2.dev/data';
 
-const MANIFEST_URL = `https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/data/manifest.json`;
-const LFS_MEDIA_BASE_URL = `https://media.githubusercontent.com/media/${GITHUB_REPO}/${GITHUB_BRANCH}/data`;
+const MANIFEST_URL = `${R2_BASE_URL}/manifest.json`;
+const LFS_MEDIA_BASE_URL = R2_BASE_URL;
 
 let _dbPromise = null;
 let _registeredFiles = new Set();
