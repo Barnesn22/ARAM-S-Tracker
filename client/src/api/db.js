@@ -17,6 +17,11 @@
 import apiClient from './client.js';
 import { isStatic } from '../utils/staticMode.js';
 
+const isElectron = () =>
+  typeof window !== 'undefined' &&
+  window.electronAPI != null &&
+  window.electronAPI.db != null;
+
 // Lazy-load duckdb-wasm module only when needed in browser
 let _wasmModule = null;
 async function getWasm() {
