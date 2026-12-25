@@ -315,6 +315,33 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
         </div>
       </div>
 
+      {/* Mobile navigation row */}
+      <nav
+        aria-label="Mobile navigation"
+        className="flex md:hidden w-full items-center justify-around gap-1 px-2 pb-1 [-webkit-app-region:no-drag]"
+      >
+        {navItems.map((item) => {
+          const isActive =
+            item.to === "/"
+              ? location.pathname === "/" || location.pathname === "/champions"
+              : location.pathname.startsWith(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-md text-xs font-header font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ice ${
+                isActive
+                  ? "bg-accent text-[#EDF2F7] border-b-2 border-ice"
+                  : "text-[#8B9BB4] hover:text-[#EDF2F7] hover:bg-accent/50"
+              }`}
+            >
+              <i className={`${item.icon} ${isActive ? "text-ice" : "text-[#8B9BB4]"}`} />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
       {/* Row 2: champion search */}
       <div className="w-full flex justify-center py-2 px-2 lg:px-4 bg-primary/80 [-webkit-app-region:no-drag]">
         <div className="w-full max-w-xl">
