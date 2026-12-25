@@ -87,8 +87,8 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
           </div>
         </div>
 
-        {/* Column Headers */}
-        <div className="grid grid-cols-12 gap-2 px-3 py-1 text-[11px] text-gray-400 bg-black/30 border-b border-white/5">
+        {/* Column Headers (Desktop >= md) */}
+        <div className="hidden md:grid grid-cols-12 gap-2 px-3 py-1 text-[11px] text-gray-400 bg-black/30 border-b border-white/5">
           <div className="col-span-4">Player</div>
           <div className="col-span-2 text-center">KDA</div>
           <div className="col-span-3">Damage Dealt</div>
@@ -126,7 +126,7 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
                     onParticipantSelect(p);
                   }
                 }}
-                className={`grid grid-cols-12 gap-2 items-center px-3 py-1.5 text-xs ${
+                className={`px-3 py-2 md:py-1.5 text-xs ${
                   isSelf
                     ? isWin
                       ? "bg-blue-500/20"
@@ -135,6 +135,95 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
                 } ${p.puuid && onParticipantSelect ? "cursor-pointer" : ""}`}
                 title={p.puuid && onParticipantSelect ? `View ${p.summoner_name || "player"}'s match history` : undefined}
               >
+                {/* Mobile 2-line + items layout (< md) */}
+                <div className="md:hidden flex flex-col gap-1.5">
+                  <div className="flex items-start gap-2.5">
+                    <div className="shrink-0 pt-0.5">
+                      <ChampionDisplay
+                        champId={p.champ_id}
+                        champByKey={champByKey}
+                        size={32}
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="grid grid-cols-[1.1fr_1.2fr_0.9fr_0.5fr] gap-1.5 items-center">
+                        {/* KDA */}
+                        <div className="text-left">
+                          <div className="text-gray-200 font-medium leading-tight">
+                            {k}/{d}/{a}
+                          </div>
+                          <div className="text-[10px] text-gray-400 leading-tight mt-0.5">
+                            {kda.toFixed(2)}:1
+                          </div>
+                        </div>
+
+                        {/* Damage Dealt + Bar */}
+                        <div>
+                          <div className="text-[11px] text-gray-200 leading-tight mb-1">
+                            {dmg.toLocaleString()}
+                          </div>
+                          <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                isWin ? "bg-blue-500" : "bg-red-500"
+                              }`}
+                              style={{ width: `${dmgPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Taken / Heal */}
+                        <div className="text-right text-[11px] leading-tight">
+                          <div className="text-gray-300">{(taken / 1000).toFixed(1)}k</div>
+                          <div className="text-emerald-400/90 mt-0.5">{(heal / 1000).toFixed(1)}k</div>
+                        </div>
+
+                        {/* Score */}
+                        <div className={`text-right text-[11px] font-bold font-mono tabular-nums ${score >= 75 ? "text-amber-300" : "text-white"}`}>
+                          {score}
+                        </div>
+                      </div>
+
+                      {/* Items row */}
+                      <div className="flex items-center justify-between gap-2 mt-1.5">
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          {Array.from({ length: 6 }).map((_, itemIndex) => {
+                            const itemId = items[itemIndex];
+                            const item = itemId ? itemMap?.[itemId] : null;
+                            return item?.image ? (
+                              <img
+                                key={`${itemId}-${itemIndex}`}
+                                src={item.image}
+                                alt={item.name || `Item ${itemId}`}
+                                title={item.name || `Item ${itemId}`}
+                                className="w-5 h-5 rounded-sm border border-white/10"
+                              />
+                            ) : (
+                              <div
+                                key={`empty-${itemIndex}`}
+                                className="w-5 h-5 rounded-sm border border-white/10 bg-white/[0.04]"
+                              />
+                            );
+                          })}
+                        </div>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className={`text-[10px] truncate ${isSelf ? "font-bold text-white" : "text-gray-400"}`}>
+                            {p.summoner_name || "Unknown"}
+                          </span>
+                          {isTeamMvp && (
+                            <span className="shrink-0 text-amber-300 text-[10px] leading-none" title="Team MVP">
+                              ★
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Desktop row (>= md) */}
+                <div className="hidden md:grid grid-cols-12 gap-2 items-center">
                 {/* Champion + Name */}
                 <div className="col-span-4 flex items-center gap-2 min-w-0">
                   <ChampionDisplay
@@ -217,6 +306,7 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
                 {/* Player score */}
                 <div className={`col-span-1 text-right text-[11px] font-bold font-mono tabular-nums ${score >= 75 ? "text-amber-300" : "text-white"}`} title={`Gold: ${(gold / 1000).toFixed(1)}k`}>
                   {score}
+                </div>
                 </div>
               </div>
             );
@@ -312,7 +402,7 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {Array.from({ length: 6 }).map((_, itemIndex) => {
               const validItems = (player.items || []).filter((itemId) => Number(itemId) > 0);
               const itemId = validItems[itemIndex];
@@ -323,12 +413,12 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
                   src={item.image}
                   alt={item.name || `Item ${itemId}`}
                   title={item.name || `Item ${itemId}`}
-                  className="w-10 h-10 rounded-sm border border-white/10"
+                  className="w-7 h-7 sm:w-10 sm:h-10 rounded-sm border border-white/10"
                 />
               ) : (
                 <div
                   key={`empty-${itemIndex}`}
-                  className="w-10 h-10 rounded-sm border border-white/10 bg-white/[0.04]"
+                  className="w-7 h-7 sm:w-10 sm:h-10 rounded-sm border border-white/10 bg-white/[0.04]"
                 />
               );
             })}
@@ -336,7 +426,7 @@ const MatchCard = React.memo(({ match, champByKey, itemMap, augmentMap, onPartic
         </div>
 
         {/* Team Columns */}
-        <div className="hidden sm:flex gap-5 ml-auto justify-end">
+        <div className="hidden md:flex gap-5 ml-auto justify-end">
           <div className="flex flex-col gap-1">
             {team1.map(p => (
               <SmallParticipant
