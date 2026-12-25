@@ -181,7 +181,7 @@ export default function ChampionsPage({ champions }) {
                   key={col.key}
                   onClick={() => handleSort(col.key)}
                   className={`px-2 py-1 rounded text-xs font-medium shrink-0 flex items-center gap-1 transition-colors ${
-                    sortKey === col.key
+                    sortConfig.key === col.key
                       ? "bg-ice/20 text-ice border border-ice/40"
                       : "bg-secondary/80 text-gray-300 border border-white/10"
                   }`}
