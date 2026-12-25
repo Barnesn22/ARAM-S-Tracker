@@ -121,7 +121,8 @@ const ChampionFilterDropdown = ({ champByKey, selectedChampion, onChampionSelect
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full p-2 bg-primary border border-accent/50 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+              aria-label="Search champions"
+              className="w-full p-2 bg-primary border border-accent/50 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-500"
               autoFocus
             />
           </div>

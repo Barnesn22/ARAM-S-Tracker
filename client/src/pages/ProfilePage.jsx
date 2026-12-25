@@ -32,28 +32,39 @@ const ProfilePage = ({ champByKey, itemMap, augmentMap }) => {
     setProfileStats(null);
 
     try {
-        // inside handleSearch's try block:
-        const summoner = await window.electronAPI.fetchSummonerInfo(gameName, tagLine || "NA1");
-        const puuid = summoner.puuid;
-        setCurrentPuuid(puuid);
-
+        let puuid = null;
         let iconId = null;
         let level = null;
+
+        if (window.electronAPI?.fetchSummonerInfo) {
+          const summoner = await window.electronAPI.fetchSummonerInfo(gameName, tagLine || "NA1");
+          puuid = summoner.puuid;
+        }
+
         try {
-          const matchesFromDb = await db.searchSummoners(gameName, 10);
+          const matchesFromDb = await db.searchSummoners(gameName, 25);
           const matched = matchesFromDb.find(
-            (s) => s.puuid === puuid || (
-              s.summoner_name?.toLowerCase() === gameName.toLowerCase() &&
-              (!tagLine || s.tagline?.toLowerCase() === tagLine.toLowerCase())
+            (s) => (puuid && s.puuid === puuid) || (
+              s.summoner_name?.toLowerCase() === gameName.trim().toLowerCase() &&
+              (!tagLine.trim() || s.tagline?.toLowerCase() === tagLine.trim().toLowerCase())
             )
           );
           if (matched) {
+            if (!puuid) puuid = matched.puuid;
             iconId = matched.profileIconId ?? null;
             level = matched.summonerLevel ?? null;
+            if (matched.summoner_name) setGameName(matched.summoner_name);
+            if (matched.tagline) setTagLine(matched.tagline);
           }
         } catch {
           // Ignore lookup errors
         }
+
+        if (!puuid) {
+          throw new Error("Summoner not found in dataset.");
+        }
+
+        setCurrentPuuid(puuid);
         setProfileIconId(iconId);
         setSummonerLevel(level);
 
@@ -223,16 +234,18 @@ const ProfilePage = ({ champByKey, itemMap, augmentMap }) => {
             <form onSubmit={handleSearch} className="flex flex-wrap items-center gap-2.5">
               <input
                 type="text"
-                className="w-44 sm:w-52 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                aria-label="Game Name"
+                className="w-44 sm:w-52 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-500 transition-colors"
                 value={gameName}
                 onChange={(e) => setGameName(e.target.value)}
                 placeholder="Game Name"
               />
               <div className="flex items-center">
-                <span className="text-gray-500 text-sm mr-1.5 font-mono">#</span>
+                <span className="text-gray-500 text-sm mr-1.5 font-mono" aria-hidden="true">#</span>
                 <input
                   type="text"
-                  className="w-24 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 font-mono focus:outline-none focus:border-blue-500 transition-colors"
+                  aria-label="Tag Line"
+                  className="w-24 px-3 py-2 text-sm rounded-md border border-accent bg-primary text-white placeholder-gray-500 font-mono focus:outline-none focus:border-blue-500 focus-visible:outline-2 focus-visible:outline-blue-500 transition-colors"
                   value={tagLine}
                   onChange={(e) => setTagLine(e.target.value)}
                   placeholder="NA1"

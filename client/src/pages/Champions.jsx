@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { getChampionStats } from "../api/db.js";
 
 export default function ChampionsPage({ champions }) {
@@ -82,7 +82,7 @@ export default function ChampionsPage({ champions }) {
       setData(enriched);
   }, [stats, champions]);
 
-  const sortedData = [...data].sort((a, b) => {
+  const sortedData = data.toSorted((a, b) => {
     let valA = a[sortKey];
     let valB = b[sortKey];
 
@@ -122,15 +122,20 @@ export default function ChampionsPage({ champions }) {
   }
 
   function renderArrow(key) {
-    if (sortKey !== key) return <span className="text-gray-500 ml-1">⇅</span>;
-    return sortDirection === "asc" ? <span className="text-ice ml-1">↑</span> : <span className="text-ice ml-1">↓</span>;
+    if (sortKey !== key) return <span className="text-gray-500 ml-1" aria-hidden="true">⇅</span>;
+    return sortDirection === "asc" ? <span className="text-ice ml-1" aria-hidden="true">↑</span> : <span className="text-ice ml-1" aria-hidden="true">↓</span>;
+  }
+
+  function getAriaSort(key) {
+    if (sortKey !== key) return "none";
+    return sortDirection === "asc" ? "ascending" : "descending";
   }
 
   function getHeaderClass(key) {
-    return `p-3 cursor-pointer transition-all duration-200 hover:bg-accent ${
+    return `p-0 transition-all duration-200 hover:bg-accent ${
         sortKey === key ? "bg-accent text-ice font-bold" : "text-gray-300 hover:text-white"
     }`;
-    }
+  }
 
     function getCellClass(key) {
     return sortKey === key ? "bg-secondary/60" : "";
@@ -170,39 +175,59 @@ export default function ChampionsPage({ champions }) {
             <table className="w-full text-xs md:text-sm">
               <thead className="bg-accent/90 sticky top-0 z-10">
                 <tr>
-                    <th className={getHeaderClass("name")} onClick={() => handleSort("name")}>
-                    <div className="flex items-center justify-between">
-                      <span>Champion</span>
-                      {renderArrow("name")}
-                    </div>
+                    <th className={getHeaderClass("name")} aria-sort={getAriaSort("name")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("name")}
+                        className="w-full p-3 bg-transparent border-0 rounded-none flex items-center justify-between text-inherit font-inherit cursor-pointer"
+                      >
+                        <span>Champion</span>
+                        {renderArrow("name")}
+                      </button>
                     </th>
 
-                    <th className={getHeaderClass("games")} onClick={() => handleSort("games")}>
-                    <div className="flex items-center justify-between">
-                      <span>Games</span>
-                      {renderArrow("games")}
-                    </div>
+                    <th className={getHeaderClass("games")} aria-sort={getAriaSort("games")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("games")}
+                        className="w-full p-3 bg-transparent border-0 rounded-none flex items-center justify-between text-inherit font-inherit cursor-pointer"
+                      >
+                        <span>Games</span>
+                        {renderArrow("games")}
+                      </button>
                     </th>
 
-                    <th className={getHeaderClass("winrate")} onClick={() => handleSort("winrate")}>
-                    <div className="flex items-center justify-between">
-                      <span>Win Rate</span>
-                      {renderArrow("winrate")}
-                    </div>
+                    <th className={getHeaderClass("winrate")} aria-sort={getAriaSort("winrate")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("winrate")}
+                        className="w-full p-3 bg-transparent border-0 rounded-none flex items-center justify-between text-inherit font-inherit cursor-pointer"
+                      >
+                        <span>Win Rate</span>
+                        {renderArrow("winrate")}
+                      </button>
                     </th>
 
-                    <th className={getHeaderClass("playrate")} onClick={() => handleSort("playrate")}>
-                    <div className="flex items-center justify-between">
-                      <span>Play Rate</span>
-                      {renderArrow("playrate")}
-                    </div>
+                    <th className={getHeaderClass("playrate")} aria-sort={getAriaSort("playrate")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("playrate")}
+                        className="w-full p-3 bg-transparent border-0 rounded-none flex items-center justify-between text-inherit font-inherit cursor-pointer"
+                      >
+                        <span>Play Rate</span>
+                        {renderArrow("playrate")}
+                      </button>
                     </th>
 
-                    <th className={getHeaderClass("tier")} onClick={() => handleSort("tier")}>
-                    <div className="flex items-center justify-center">
-                      <span>Tier</span>
-                      {renderArrow("tier")}
-                    </div>
+                    <th className={getHeaderClass("tier")} aria-sort={getAriaSort("tier")}>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("tier")}
+                        className="w-full p-3 bg-transparent border-0 rounded-none flex items-center justify-center text-inherit font-inherit cursor-pointer"
+                      >
+                        <span>Tier</span>
+                        {renderArrow("tier")}
+                      </button>
                     </th>
                 </tr>
                 </thead>
@@ -216,7 +241,11 @@ export default function ChampionsPage({ champions }) {
                   >
                     {/* Champ */}
                     <td className={`px-1.5 py-2 md:p-3 ${getCellClass("name")}`}>
-                      <div className="flex items-center gap-1.5 md:gap-3 min-w-0">
+                      <Link
+                        to={`/champion/${champ.champ_id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex items-center gap-1.5 md:gap-3 min-w-0 focus-visible:outline-2 focus-visible:outline-ice rounded"
+                      >
                         <img
                           src={champ.image}
                           alt={champ.name}
@@ -226,7 +255,7 @@ export default function ChampionsPage({ champions }) {
                           <span className="font-semibold text-white truncate max-w-[85px] sm:max-w-none">{champ.name}</span>
                           <span className="text-[10px] md:text-xs text-gray-400">#{index + 1}</span>
                         </div>
-                      </div>
+                      </Link>
                     </td>
 
                     {/* Games */}

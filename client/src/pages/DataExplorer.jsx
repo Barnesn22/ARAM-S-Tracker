@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { sanitizeTooltipHtml } from "../utils/sanitizeHtml.js";
 import {
   getChampions,
   getItems,
@@ -399,7 +400,8 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                   onBlur={() => setTimeout(() => setNewFilterOpen(false), 200)}
                   onKeyDown={handleNewFilterKeyDown}
                   placeholder="Type a champion, item, or augment..."
-                  className="flex-1 min-w-0 px-3 py-2 text-sm bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass transition-colors placeholder:text-zinc-600"
+                  aria-label="Add filter"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass focus-visible:outline-2 focus-visible:outline-brass transition-colors placeholder:text-zinc-600"
                 />
                 <button
                   type="button"
@@ -493,7 +495,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
               min="0"
               value={minGames}
               onChange={(e) => setMinGames(Number(e.target.value))}
-              className="w-24 px-2.5 py-1.5 text-sm font-mono tabular-nums bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass text-right"
+              className="w-24 px-2.5 py-1.5 text-sm font-mono tabular-nums bg-primary text-white border border-white/10 rounded focus:outline-none focus:border-brass focus-visible:outline-2 focus-visible:outline-brass text-right"
             />
           </div>
         </section>
@@ -657,7 +659,7 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                                   <div
                                     className="text-zinc-300 leading-relaxed [&_stats]:block [&_stats]:text-ice [&_stats]:mb-1 [&_attention]:text-amber-300 [&_passive]:text-amber-200 [&_active]:text-amber-200"
                                     dangerouslySetInnerHTML={{
-                                      __html: result.meta.description || result.meta.desc
+                                      __html: sanitizeTooltipHtml(result.meta.description || result.meta.desc)
                                     }}
                                   />
                                 )}

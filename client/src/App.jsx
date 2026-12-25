@@ -1,19 +1,20 @@
 // import { isStatic } from './utils/staticMode'; // removed staticMode import; using compile-time __STATIC__
 
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, lazy, Suspense } from "react";
 import { HashRouter as Router, Route, Routes, Link, useLocation } from "react-router-dom";
 
-import ChampionTracker from "./pages/ChampionTracker.jsx";
-import GamePhaseContainer from "./pages/GamePhaseContainer.jsx";
-import ProfilePage from "./pages/ProfilePage.jsx";
-import DataExplorer from "./pages/DataExplorer.jsx";
-import ChampionsPage from "./pages/Champions.jsx";
-import ChampionStats from "./pages/ChampionStats.jsx";
 import ChampionSearch from "./components/ChampionSearch.jsx";
 import { isStatic } from "./utils/staticMode.js";
 import { preloadProfileLookup } from "./api/db.js";
 import "./styles/sidebar.css";
+
+const ChampionTracker = lazy(() => import("./pages/ChampionTracker.jsx"));
+const GamePhaseContainer = lazy(() => import("./pages/GamePhaseContainer.jsx"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage.jsx"));
+const DataExplorer = lazy(() => import("./pages/DataExplorer.jsx"));
+const ChampionsPage = lazy(() => import("./pages/Champions.jsx"));
+const ChampionStats = lazy(() => import("./pages/ChampionStats.jsx"));
 
 function App() {
   const [completedChamps, setCompleted] = useState({});
@@ -178,9 +179,17 @@ function App() {
         />
 
         <main className="flex flex-1 overflow-y-auto flex-col custom-scrollbar">
+          <Suspense
+            fallback={
+              <div className="p-8 max-w-6xl mx-auto flex items-center gap-3 text-[#8B9BB4] text-sm">
+                <div className="w-4 h-4 border-2 border-white/15 border-t-ice rounded-full animate-spin" />
+                <span>Loading view…</span>
+              </div>
+            }
+          >
             <Routes>
               <Route path="/" element={<ChampionsPage champions={champions} />} />
-              {/* Tracker route (hidden in static build) */}
+              {/* Tracker & Live Game routes (hidden in static build) */}
               {!__STATIC__ && (
                 <Route path="/tracker" element={
                   <ChampionTracker 
@@ -191,16 +200,18 @@ function App() {
                     champByKey={champByKey} />
                 } />
               )}
-              <Route path="/champ-select" element={
-                <GamePhaseContainer
-                  completedChamps={completedChamps}
-                  champions={champions}
-                  idToNameMap={idToNameMap}
-                  version={version}
-                  champByKey={champByKey}
-                  augmentMap={augments}
-                  itemMap={items} />
-              } />
+              {!__STATIC__ && (
+                <Route path="/champ-select" element={
+                  <GamePhaseContainer
+                    completedChamps={completedChamps}
+                    champions={champions}
+                    idToNameMap={idToNameMap}
+                    version={version}
+                    champByKey={champByKey}
+                    augmentMap={augments}
+                    itemMap={items} />
+                } />
+              )}
               <Route path="/profile" element={<ProfilePage champByKey={champByKey} itemMap={items} augmentMap={augments} />} />
               <Route path="/data-explorer" element={
                 <DataExplorer 
@@ -217,7 +228,8 @@ function App() {
                   itemMap={items} 
                 />} />
             </Routes>
-          </main>
+          </Suspense>
+        </main>
         </div>
     </Router>
   );
@@ -265,7 +277,7 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
                       : "text-[#8B9BB4] hover:text-[#EDF2F7] hover:bg-accent/50"
                   }`}
                 >
-                  <i className={`${item.icon} ${isActive ? "text-ice" : "text-[#8B9BB4]"}`} />
+                  <i className={`${item.icon} ${isActive ? "text-ice" : "text-[#8B9BB4]"}`} aria-hidden="true" />
                   <span>{item.label}</span>
                   {isActive && (
                     <span className="absolute inset-x-2 -bottom-[7px] h-[2px] bg-ice rounded-full" />
@@ -294,21 +306,21 @@ function TopCommandBar({ champions, updateAvailable, downloadProgress, downloadU
                 aria-label="Minimize window"
                 className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
               >
-                <i className="fa-solid fa-window-minimize" />
+                <i className="fa-solid fa-window-minimize" aria-hidden="true" />
               </button>
               <button
                 onClick={() => window.electronAPI.maximize()}
                 aria-label="Maximize window"
                 className="w-7 h-7 rounded hover:bg-accent transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-[#EDF2F7]"
               >
-                <i className="fa-regular fa-window-maximize" />
+                <i className="fa-regular fa-window-maximize" aria-hidden="true" />
               </button>
               <button
                 onClick={() => window.electronAPI.close()}
                 aria-label="Close window"
                 className="w-7 h-7 rounded hover:bg-red-500/80 transition-colors flex items-center justify-center text-xs text-[#8B9BB4] hover:text-white"
               >
-                <i className="fa-solid fa-x" />
+                <i className="fa-solid fa-x" aria-hidden="true" />
               </button>
             </div>
           )}

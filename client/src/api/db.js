@@ -17,13 +17,6 @@
 import apiClient from './client.js';
 import { isStatic } from '../utils/staticMode.js';
 
-export { fetchManifest } from './duckdbWasm.js';
-
-const isElectron = () =>
-  typeof window !== 'undefined' &&
-  window.electronAPI != null &&
-  window.electronAPI.db != null;
-
 // Lazy-load duckdb-wasm module only when needed in browser
 let _wasmModule = null;
 async function getWasm() {
@@ -31,6 +24,11 @@ async function getWasm() {
     _wasmModule = await import('./duckdbWasm.js');
   }
   return _wasmModule;
+}
+
+export async function fetchManifest() {
+  const wasm = await getWasm();
+  return wasm.fetchManifest();
 }
 
 /** Warm the static profile search data in the background. */

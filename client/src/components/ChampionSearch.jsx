@@ -68,21 +68,24 @@ export default function ChampionSearch({ champions }) {
     <div className="relative">
       <input
         type="text"
+        aria-label="Search champions or summoners"
         placeholder="Search champions or summoners..."
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
         onFocus={() => setShowResults(true)}
         onBlur={() => setTimeout(() => setShowResults(false), 200)} // Delay to allow click
-        className="w-full px-4 py-2 bg-primary text-white placeholder:text-gray-500 rounded-lg border border-accent focus:border-brass focus:outline-none"
+        className="w-full px-4 py-2 bg-primary text-white placeholder:text-gray-500 rounded-lg border border-accent focus:outline-none focus:border-brass focus-visible:outline-2 focus-visible:outline-brass"
       />
       
       {searchTerm && (
-        <div
+        <button
+          type="button"
+          aria-label="Clear search"
           onClick={() => setSearchTerm("")}
-          className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white text-lg leading-none cursor-pointer"
+          className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 bg-transparent border-0 text-gray-400 hover:text-white text-lg leading-none cursor-pointer"
         >
-          ✕
-        </div>
+          <span aria-hidden="true">✕</span>
+        </button>
       )}
 
       {/* Search Results Dropdown */}
@@ -92,10 +95,12 @@ export default function ChampionSearch({ champions }) {
             <>
               <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-gray-500">Champions</div>
           {filteredChamps.map((champ) => (
-            <div
+            <button
               key={champ.id}
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => handleChampionClick(champ.key)}
-              className="flex items-center gap-3 p-3 hover:bg-accent cursor-pointer transition-colors"
+              className="flex w-full items-center gap-3 p-3 bg-transparent border-0 rounded-none text-left hover:bg-accent cursor-pointer transition-colors"
             >
               <img
                 src={champ.image}
@@ -103,7 +108,7 @@ export default function ChampionSearch({ champions }) {
                 className="w-8 h-8 rounded"
               />
               <span className="text-white">{champ.name}</span>
-            </div>
+            </button>
           ))}
             </>
           )}

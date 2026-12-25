@@ -92,8 +92,8 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                     All Items (by {itemSortBy === "winrate" ? "Winrate" : "Playrate"})
                   </h3>
                   <div className="grid grid-cols-6 gap-3">
-                    {[...itemWR]
-                      .sort((a, b) => itemSortBy === "winrate" ? b.winrate - a.winrate : b.games_played - a.games_played)
+                    {itemWR
+                      .toSorted((a, b) => itemSortBy === "winrate" ? b.winrate - a.winrate : b.games_played - a.games_played)
                       .map((item, index) => (
                       <div 
                         key={item.item_id} 
@@ -102,6 +102,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                         <div className="relative">
                           <img
                             src={item.meta.image}
+                            alt={item.meta?.name || "Item"}
                             className="w-12 h-12 rounded"
                           />
                           <div className="absolute -top-2 -right-2 bg-blue-600 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
@@ -131,8 +132,8 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                       Boots (by {itemSortBy === "winrate" ? "Winrate" : "Playrate"})
                     </h3>
                     <div className="flex flex-col gap-3">
-                      {[...bootsWR]
-                        .sort((a, b) => itemSortBy === "winrate" ? b.winrate - a.winrate : b.games_played - a.games_played)
+                      {bootsWR
+                        .toSorted((a, b) => itemSortBy === "winrate" ? b.winrate - a.winrate : b.games_played - a.games_played)
                         .map((item, index) => (
                         <div 
                           key={item.item_id} 
@@ -141,6 +142,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                           <div className="relative">
                             <img
                               src={item.meta.image}
+                              alt={item.meta?.name || "Boots"}
                               className="w-12 h-12 rounded"
                             />
                           </div>
@@ -192,8 +194,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                         </div>
                         <div className="grid grid-cols-3 gap-3">
                           {list
-                            .slice()
-                            .sort((a, b) => b.winrate - a.winrate)
+                            .toSorted((a, b) => b.winrate - a.winrate)
                             .map((aug, index) => (
                               <div
                                 key={aug.augment_id}
@@ -202,6 +203,7 @@ export default function ChampionStatsView({ champ, itemWR, bootsWR, augmentsByRa
                                 <div className="relative">
                                   <img
                                     src={aug.meta.image}
+                                    alt={aug.meta?.nameTRA || "Augment"}
                                     className="w-12 h-12 rounded-lg cursor-pointer"
                                   />
                                   {index < 3 && (

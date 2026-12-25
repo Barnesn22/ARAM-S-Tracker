@@ -61,7 +61,7 @@ export function computeGapTiers (data, {
   // 7. Assign tiers (highest segment = S)
   const tierMap = new Map();
 
-  const reversed = segments.slice().reverse();
+  const reversed = segments.toReversed();
 
   reversed.forEach((segment, i) => {
     const tier = tierLabels[i] || "D";

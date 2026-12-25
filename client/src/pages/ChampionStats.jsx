@@ -76,12 +76,10 @@ export default function ChampionStats({ champions, champByKey, augmentMap, itemM
 
         setAugmentWR(enrichedAugments);
 
-        const augmentsRarity = enrichedAugments.reduce((acc, aug) => {
-          const rarity = aug.meta?.rarity ?? "unknown";
-          if (!acc[rarity]) acc[rarity] = [];
-          acc[rarity].push(aug);
-          return acc;
-        }, {});
+        const augmentsRarity = Object.groupBy(
+          enrichedAugments,
+          (aug) => aug.meta?.rarity ?? "unknown"
+        );
         setAugmentsByRarity(augmentsRarity);
 
         // Fetch champion counters

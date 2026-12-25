@@ -201,7 +201,8 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
                 placeholder="Search augments..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm bg-primary text-white rounded-lg border border-white/10 focus:border-ice focus:outline-none transition-colors duration-150 placeholder-[#8B9BB4]"
+                aria-label="Search augments"
+                className="w-full px-3.5 py-2 text-sm bg-primary text-white rounded-lg border border-white/10 focus:border-ice focus:outline-none focus-visible:outline-2 focus-visible:outline-ice transition-colors duration-150 placeholder-[#8B9BB4]"
               />
               {searchTerm && (
                 <button
@@ -234,8 +235,7 @@ function CenterChampView({ champ, winrate, itemMap, augmentMap }) {
 
                 <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden px-1 custom-scrollbar">
                   {list
-                    .slice()
-                    .sort((a, b) => b.winrate - a.winrate)
+                    .toSorted((a, b) => b.winrate - a.winrate)
                     .map((aug) => (
                       <div
                         key={aug.augment_id}
