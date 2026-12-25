@@ -560,34 +560,34 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
             </div>
           ) : (
             <div className="bg-secondary/80 rounded-xl border border-white/[0.07] overflow-hidden">
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full border-collapse text-xs md:text-sm">
                 <thead>
-                  <tr className="border-b border-white/8 bg-secondary text-left text-[11px] uppercase tracking-wider text-zinc-400">
-                    <th className="py-3 px-4 font-semibold">
+                  <tr className="border-b border-white/8 bg-secondary text-left text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th className="py-2 px-1.5 md:py-3 md:px-4 font-semibold">
                       {activeTab === 'champions' ? 'Champion' : activeTab === 'items' ? 'Item' : 'Augment'}
                     </th>
                     <th
                       onClick={() => handleSort('games')}
-                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-32"
+                      className="py-2 px-1.5 md:py-3 md:px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none md:w-32"
                     >
                       Games {sortConfig.key === 'games' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
                     <th
                       onClick={() => handleSort('winrate')}
-                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-32"
+                      className="py-2 px-1.5 md:py-3 md:px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none md:w-32"
                     >
                       Win Rate {sortConfig.key === 'winrate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
                     <th
                       onClick={() => handleSort('adjustedWinrate')}
                       title="Bayesian-smoothed win rate (30-game prior at 50%) to reduce extremes from low playrate"
-                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-36"
+                      className="py-2 px-1.5 md:py-3 md:px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none md:w-36"
                     >
-                      Adj. Win Rate {sortConfig.key === 'adjustedWinrate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
+                      Adj. Win {sortConfig.key === 'adjustedWinrate' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
                     <th
                       onClick={() => handleSort('delta')}
-                      className="py-3 px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none w-28"
+                      className="py-2 px-1.5 md:py-3 md:px-4 font-semibold text-right cursor-pointer hover:text-white transition-colors select-none md:w-28"
                     >
                       Delta {sortConfig.key === 'delta' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
                     </th>
@@ -631,16 +631,16 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                         title={`Add ${label} to filters`}
                         className="border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition-colors cursor-pointer"
                       >
-                        <td className="py-2.5 px-4">
-                          <div className="relative group flex items-center gap-3">
+                        <td className="py-2 px-1.5 md:py-2.5 md:px-4">
+                          <div className="relative group flex items-center gap-1.5 md:gap-3 min-w-0">
                             {img && (
                               <img
                                 src={img}
                                 alt={label}
-                                className="w-8 h-8 rounded-sm border border-white/10 object-cover shrink-0"
+                                className="w-6 h-6 md:w-8 md:h-8 rounded-sm border border-white/10 object-cover shrink-0"
                               />
                             )}
-                            <span className="font-medium text-zinc-100">{label}</span>
+                            <span className="font-medium text-zinc-100 truncate max-w-[90px] sm:max-w-none">{label}</span>
 
                             {(activeTab === 'items' || activeTab === 'augments') && result.meta && (
                               <div className="pointer-events-none hidden group-hover:block absolute left-0 top-full mt-1.5 z-50 w-72 rounded-lg border border-white/15 bg-secondary/95 p-3 text-xs text-zinc-200 shadow-xl backdrop-blur-sm">
@@ -665,16 +665,16 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                             )}
                           </div>
                         </td>
-                        <td className="py-2.5 px-4 text-right font-mono tabular-nums text-zinc-300">
+                        <td className="py-2 px-1.5 md:py-2.5 md:px-4 text-right font-mono tabular-nums text-zinc-300">
                           {result.games.toLocaleString()}
                         </td>
-                        <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(result.winrate)}`}>
+                        <td className={`py-2 px-1.5 md:py-2.5 md:px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(result.winrate)}`}>
                           {(result.winrate * 100).toFixed(1)}%
                         </td>
-                        <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(getAdjustedWinrate(result))}`}>
+                        <td className={`py-2 px-1.5 md:py-2.5 md:px-4 text-right font-mono tabular-nums font-semibold ${winrateColor(getAdjustedWinrate(result))}`}>
                           {(getAdjustedWinrate(result) * 100).toFixed(1)}%
                         </td>
-                        <td className={`py-2.5 px-4 text-right font-mono tabular-nums font-medium ${deltaColor(result.delta)}`}>
+                        <td className={`py-2 px-1.5 md:py-2.5 md:px-4 text-right font-mono tabular-nums font-medium ${deltaColor(result.delta)}`}>
                           {formatDelta(result.delta)}
                         </td>
                       </tr>

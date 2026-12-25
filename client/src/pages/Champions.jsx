@@ -152,7 +152,7 @@ export default function ChampionsPage({ champions }) {
   }
 
   return (
-    <div className="p-6 lg:p-8 min-h-screen">
+    <div className="p-2 sm:p-6 lg:p-8 min-h-screen">
       <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.07] pb-5">
           <div>
@@ -166,8 +166,8 @@ export default function ChampionsPage({ champions }) {
         </div>
 
         <div className="bg-secondary/80 rounded-xl border border-white/[0.07] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="overflow-x-hidden md:overflow-x-auto">
+            <table className="w-full text-xs md:text-sm">
               <thead className="bg-accent/90 sticky top-0 z-10">
                 <tr>
                     <th className={getHeaderClass("name")} onClick={() => handleSort("name")}>
@@ -215,27 +215,27 @@ export default function ChampionsPage({ champions }) {
                     onClick={() => handleChampionClick(champ.champ_id)}
                   >
                     {/* Champ */}
-                    <td className={`p-3 ${getCellClass("name")}`}>
-                      <div className="flex items-center gap-3">
+                    <td className={`px-1.5 py-2 md:p-3 ${getCellClass("name")}`}>
+                      <div className="flex items-center gap-1.5 md:gap-3 min-w-0">
                         <img
                           src={champ.image}
                           alt={champ.name}
-                          className="w-12 h-12 rounded-lg border-2 border-white/[0.07]"
+                          className="w-7 h-7 md:w-12 md:h-12 rounded md:rounded-lg border md:border-2 border-white/[0.07] shrink-0"
                         />
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-white">{champ.name}</span>
-                          <span className="text-xs text-gray-400">#{index + 1}</span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-semibold text-white truncate max-w-[85px] sm:max-w-none">{champ.name}</span>
+                          <span className="text-[10px] md:text-xs text-gray-400">#{index + 1}</span>
                         </div>
                       </div>
                     </td>
 
                     {/* Games */}
-                    <td className={`p-3 text-center ${getCellClass("games")}`}>
+                    <td className={`px-1.5 py-2 md:p-3 text-center ${getCellClass("games")}`}>
                       <span className="text-gray-300 font-medium">{champ.games.toLocaleString()}</span>
                     </td>
 
                     {/* Winrate */}
-                    <td className={`p-3 text-center ${getCellClass("winrate")}`}>
+                    <td className={`px-1.5 py-2 md:p-3 text-center ${getCellClass("winrate")}`}>
                       <div className="flex items-center justify-center">
                         <span className={`font-semibold ${getWinrateColor(champ.winrate)}`}>
                           {(champ.winrate * 100).toFixed(1)}%
@@ -244,7 +244,7 @@ export default function ChampionsPage({ champions }) {
                     </td>
 
                     {/* Playrate */}
-                    <td className={`p-3 text-center ${getCellClass("playrate")}`}>
+                    <td className={`px-1.5 py-2 md:p-3 text-center ${getCellClass("playrate")}`}>
                       <div className="flex items-center justify-center">
                         <span className="text-gray-300 font-medium">
                           {(champ.playrate * 100).toFixed(1)}%
@@ -253,8 +253,8 @@ export default function ChampionsPage({ champions }) {
                     </td>
 
                     {/* Tier */}
-                    <td className={`p-3 text-center ${getCellClass("tier")}`}>
-                      <span className={`font-bold text-sm ${tierColor(champ.tier)}`}>
+                    <td className={`px-1.5 py-2 md:p-3 text-center ${getCellClass("tier")}`}>
+                      <span className={`font-bold text-xs md:text-sm ${tierColor(champ.tier)}`}>
                         {champ.tier}
                       </span>
                     </td>
