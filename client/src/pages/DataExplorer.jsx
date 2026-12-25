@@ -560,112 +560,6 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
             </div>
           ) : (
             <div className="bg-secondary/80 rounded-xl border border-white/[0.07] overflow-hidden">
-              {/* Mobile card list (< md) */}
-              <div className="md:hidden">
-                <div className="flex items-center gap-1.5 px-3 py-2 bg-secondary border-b border-white/8 overflow-x-auto text-xs">
-                  <span className="text-zinc-400 shrink-0 mr-1">Sort:</span>
-                  {[
-                    { key: 'games', label: 'Games' },
-                    { key: 'winrate', label: 'Win%' },
-                    { key: 'adjustedWinrate', label: 'Adj. Win%' },
-                    { key: 'delta', label: 'Delta' },
-                  ].map((col) => (
-                    <button
-                      key={col.key}
-                      onClick={() => handleSort(col.key)}
-                      className={`px-2 py-1 rounded text-xs font-medium shrink-0 transition-colors ${
-                        sortConfig.key === col.key
-                          ? 'bg-ice/20 text-ice border border-ice/40'
-                          : 'bg-accent/50 text-zinc-300 border border-white/10'
-                      }`}
-                    >
-                      {col.label} {sortConfig.key === col.key ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="divide-y divide-white/5">
-                  {activeRows.map((result, index) => {
-                    const img =
-                      activeTab === 'champions'
-                        ? getChampionImageById(result.key)
-                        : activeTab === 'items'
-                        ? result.meta?.image
-                        : (result.meta?.image || result.meta?.img);
-
-                    const label =
-                      activeTab === 'champions'
-                        ? getChampionNameById(result.key)
-                        : activeTab === 'items'
-                        ? (result.meta?.name || `Item ${result.key}`)
-                        : (result.meta?.nameTRA || result.meta?.name || `Augment ${result.key}`);
-
-                    const filterType =
-                      activeTab === 'champions'
-                        ? 'champion'
-                        : activeTab === 'items'
-                        ? 'item'
-                        : 'augment';
-
-                    const handleRowClick = () => {
-                      const value = String(result.key);
-                      if (filters.some(f => f.type === filterType && String(f.value) === value)) {
-                        return;
-                      }
-                      addFilterFromSuggestion(filterType, value, label, img || null);
-                    };
-
-                    return (
-                      <div
-                        key={result.key ?? index}
-                        onClick={handleRowClick}
-                        className="p-3 hover:bg-white/[0.03] active:bg-white/[0.06] transition-colors cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          {img && (
-                            <img
-                              src={img}
-                              alt={label}
-                              className="w-8 h-8 rounded-sm border border-white/10 object-cover shrink-0"
-                            />
-                          )}
-                          <span className="font-medium text-zinc-100 truncate">{label}</span>
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-2 mt-2.5 pt-2 border-t border-white/[0.05] text-center text-xs">
-                          <div>
-                            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Games</div>
-                            <div className="font-mono tabular-nums text-zinc-300 mt-0.5">
-                              {result.games.toLocaleString()}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Win%</div>
-                            <div className={`font-mono tabular-nums font-semibold mt-0.5 ${winrateColor(result.winrate)}`}>
-                              {(result.winrate * 100).toFixed(1)}%
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Adj.</div>
-                            <div className={`font-mono tabular-nums font-semibold mt-0.5 ${winrateColor(getAdjustedWinrate(result))}`}>
-                              {(getAdjustedWinrate(result) * 100).toFixed(1)}%
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-[10px] uppercase tracking-wider text-zinc-400">Delta</div>
-                            <div className={`font-mono tabular-nums font-medium mt-0.5 ${deltaColor(result.delta)}`}>
-                              {formatDelta(result.delta)}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Desktop table (>= md) */}
-              <div className="hidden md:block">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-white/8 bg-secondary text-left text-[11px] uppercase tracking-wider text-zinc-400">
@@ -788,7 +682,6 @@ export default function DataExplorer({ champByKey, augmentMap, itemMap }) {
                   })}
                 </tbody>
               </table>
-              </div>
             </div>
           )}
         </main>
